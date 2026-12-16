@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2. Polynomials · STARK from Scratch</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK from Scratch</a>
+    <span>Lesson 2 of 6</span>
+  </header>
+
+  <div class="eyebrow">Lesson 2</div>
+  <h1>Polynomials</h1>
+  <p class="lede">Turning a column of numbers into one polynomial, and why two different polynomials rarely agree.</p>
+
+  <h2>A computation is a column of numbers</h2>
+  <p>When a program runs, it leaves a record of every step: the <strong>trace</strong>. For the Fibonacci sequence, one column of the trace is simply</p>
+  <pre>1, 1, 2, 3, 5, 8, …</pre>
+  <p>A STARK does not check these numbers one by one. It turns the whole column into <strong>one polynomial</strong>, and then checks the polynomial. To see why that helps, we first need to see how the conversion works.</p>
+
+  <h2>Where the rows live: roots of unity</h2>
+  <p>Each row needs an <code>x</code> to sit at. A STARK uses the powers of a special element <code>ω</code> (omega) with <code>ωⁿ = 1</code>, called an <strong>n-th root of unity</strong>. In the field with <code>p = 17</code>, the element <code>ω = 4</code> works for <code>n = 4</code>:</p>
+  <pre>4⁰ = 1     4¹ = 4     4² = 16     4³ = 64 mod 17 = 13     4⁴ = 52 mod 17 = 1</pre>
+  <p>So the four rows of a trace sit at <code>x = 1, 4, 16, 13</code>, the <strong>domain</strong>. The useful part is that moving to the <em>next row</em> is just multiplying by <code>ω</code>: row 0 is at <code>1</code>, row 1 at <code>4 · 1 = 4</code>, row 2 at <code>4 · 4 = 16</code>, and so on, wrapping around at the end. A rule that links a row to the next one becomes a rule about <code>T(x)</code> and <code>T(ωx)</code>.</p>
+
+  <h2>From a column to a polynomial</h2>
+  <p>Through any <code>n</code> points there is exactly one polynomial of degree less than <code>n</code>. Finding it is called <strong>interpolation</strong>, and it needs division, which is why Lesson 1 insisted on a prime <code>p</code>. Change the trace and watch the polynomial change. Then evaluate it at a point <code>z</code>.</p>
+
+  <div class="widget" id="interp">
+    <div class="controls">
+      <label>trace</label>
+      <input data-i="0" type="number" value="1">
+      <input data-i="1" type="number" value="1">
+      <input data-i="2" type="number" value="2">
+      <input data-i="3" type="number" value="3">
+      <label>z <input id="i-z" type="number" value="2"></label>
+    </div>
+    <div class="result" id="i-poly"></div>
+    <div style="overflow-x:auto"><table class="grid" id="i-table"></table></div>
+    <div class="result" id="i-eval"></div>
+    <div class="note">Highlighted columns are the domain, where the polynomial must equal the trace. Everywhere else it is still defined: one polynomial gives a value at all 17 points of the field.</div>
+  </div>
+
+  <p>This is the key step. The trace has only four numbers, but the polynomial has a value <em>everywhere</em>. A prover can be asked about <code>T(z)</code> for a <code>z</code> that is not a row at all. That question is the heart of the last lesson.</p>
+
+  <h2>Two different polynomials rarely agree</h2>
+  <p>Suppose a cheater changes just one number in the trace. His polynomial <code>T′</code> is a different polynomial from the honest <code>T</code>. Where do they still agree?</p>
+
+  <div class="widget" id="agree">
+    <div class="controls">
+      <label>cheater's trace</label>
+      <input data-i="0" type="number" value="1">
+      <input data-i="1" type="number" value="1">
+      <input data-i="2" type="number" value="2">
+      <input data-i="3" type="number" value="4">
+    </div>
+    <div style="overflow-x:auto"><table class="grid" id="a-table"></table></div>
+    <div class="result" id="a-result"></div>
+  </div>
+
+  <p>The difference <code>T − T′</code> is itself a polynomial of degree at most 3, and a nonzero polynomial of degree <code>d</code> has at most <code>d</code> roots. So two <em>different</em> polynomials of degree 3 agree in at most 3 points. If the verifier picks <code>z</code> at random, the cheater survives only if <code>z</code> lands on one of those few points.</p>
+  <div class="callout">This is the <strong>Schwartz–Zippel</strong> idea, and the reason one random point is enough. In the real prover the polynomials have degree around 4,000, and <code>z</code> is drawn from a field with about 2¹²⁴ elements. The chance of landing on an agreement point is about 4,000 / 2¹²⁴, which is less than 2⁻¹¹⁰.</div>
+
+  <h2>The same ideas in stark-prover</h2>
+  <p>The domain is a list of powers of <code>ω</code>, and moving to the next row is a step along it. In the verifier, the next row of query <code>i</code> is read at</p>
+  <pre>(i + c.blowup) % d.size()</pre>
+  <p>The <code>% d.size()</code> is the wrap-around you saw above: after the last row comes the first. (The <code>blowup</code> is the subject of Lesson 3.)</p>
+  <p>In the DEEP-ALI mode, the prover sends <code>T(z)</code> and <code>T(ωz)</code> for a random <code>z</code> outside the domain, exactly the evaluation in the first widget, and the verifier checks the program's rules there instead of at the rows.</p>
+
+  <h2>Check yourself</h2>
+  <div class="widget" id="exercises">
+    <div class="exercise" data-answer="7">
+      <p>1. A line has <code>T(1) = 3</code> and <code>T(2) = 5</code>, so <code>T(x) = 2x + 1</code>. What is <code>T(3)</code>?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="16">
+      <p>2. In the domain <code>1, 4, 16, 13</code> with <code>ω = 4</code>, a row sits at <code>x = 4</code>. At which <code>x</code> is the next row?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="1">
+      <p>3. And after the last row, at <code>x = 13</code>? (Compute <code>4 · 13</code> mod 17.)</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="3">
+      <p>4. Two different polynomials of degree 3 can agree in at most how many points?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>In one paragraph</h2>
+  <p><em>Your summary goes here, in your own words: why does the trace become a polynomial, and why is checking it at one random point enough?</em></p>
+
+  <nav class="pager">
+    <a href="01-finite-fields.html">← Finite fields</a>
+    <span style="color:var(--muted)">Next: Reed–Solomon codes (soon)</span>
+  </nav>
+</main>
+
+<script type="module">
+import { mul, interpolate, evaluate, formatPoly, mod } from "../assets/field.js";
+
+const P = 17, OMEGA = 4;
+const DOMAIN = [0, 1, 2, 3].map(k => { let x = 1; for (let i = 0; i < k; i++) x = mul(x, OMEGA, P); return x; });
+const values = box => [...box.querySelectorAll("input[data-i]")].map(i => mod(+i.value || 0, P));
+
+function fieldTable(table, rows) {
+  table.replaceChildren();
+  const head = table.insertRow();
+  head.append(Object.assign(document.createElement("th"), { textContent: "x" }));
+  for (let x = 0; x < P; x++) {
+    const th = Object.assign(document.createElement("th"), { textContent: x });
+    if (DOMAIN.includes(x)) th.style.cssText = "background:#dbe6fd;color:#1d4ed8";
+    head.append(th);
+  }
+  rows.forEach(({ label, cell }) => {
+    const tr = table.insertRow();
+    tr.append(Object.assign(document.createElement("th"), { textContent: label }));
+    for (let x = 0; x < P; x++) cell(tr.insertCell(), x);
+  });
+}
+
+// ---------- Interpolation widget ----------
+const ib = document.getElementById("interp"), iz = document.getElementById("i-z");
+function drawInterp() {
+  const ys = values(ib), T = interpolate(DOMAIN, ys, P);
+  const z = mod(+iz.value || 0, P);
+  document.getElementById("i-poly").textContent = formatPoly(T) + "   (mod 17)";
+  fieldTable(document.getElementById("i-table"), [{
+    label: "T(x)",
+    cell: (td, x) => {
+      td.textContent = evaluate(T, x, P);
+      if (DOMAIN.includes(x)) td.style.cssText = "background:#dbe6fd;color:#1d4ed8;font-weight:700";
+      if (x === z) td.className = "one";
+    },
+  }]);
+  const inDomain = DOMAIN.includes(z);
+  document.getElementById("i-eval").innerHTML =
+    `T(${z}) = <strong style="color:#c2410c">${evaluate(T, z, P)}</strong>` +
+    (inDomain ? ` <span class="note">(z is a row: this is trace value ${ys[DOMAIN.indexOf(z)]})</span>`
+              : ` <span class="note">(z is not a row: this value exists only because T is a polynomial)</span>`);
+}
+ib.querySelectorAll("input").forEach(i => i.addEventListener("input", drawInterp));
+drawInterp();
+
+// ---------- Agreement widget ----------
+const ab = document.getElementById("agree");
+function drawAgree() {
+  const T = interpolate(DOMAIN, values(ib), P);
+  const C = interpolate(DOMAIN, values(ab), P);
+  const same = [];
+  fieldTable(document.getElementById("a-table"), [
+    { label: "T", cell: (td, x) => { td.textContent = evaluate(T, x, P); } },
+    { label: "T′", cell: (td, x) => {
+        const a = evaluate(T, x, P), b = evaluate(C, x, P);
+        td.textContent = b;
+        if (a === b) { td.className = "one"; same.push(x); }
+      } },
+  ]);
+  const identical = T.every((c, k) => c === C[k]);
+  document.getElementById("a-result").innerHTML = identical
+    ? `The two traces are the same, so the polynomials are identical. Change one number in the cheater's trace.`
+    : `They agree at <strong style="color:#c2410c">${same.length}</strong> of 17 points (x = ${same.join(", ")}). ` +
+      `A random z catches the cheater with probability ${17 - same.length}/17.`;
+}
+ab.querySelectorAll("input").forEach(i => i.addEventListener("input", drawAgree));
+ib.querySelectorAll("input").forEach(i => i.addEventListener("input", drawAgree));
+drawAgree();
+
+// ---------- Exercises ----------
+document.querySelectorAll(".exercise").forEach(ex => {
+  const input = ex.querySelector("input"), fb = ex.querySelector(".feedback");
+  const check = () => {
+    const ok = input.value.trim() !== "" && +input.value === +ex.dataset.answer;
+    fb.textContent = ok ? "Correct" : "Not yet. Try again";
+    fb.className = "feedback " + (ok ? "ok" : "no");
+  };
+  ex.querySelector("button").onclick = check;
+  input.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+});
+</script>
+</body>
+</html>

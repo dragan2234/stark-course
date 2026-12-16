@@ -5,7 +5,7 @@ An interactive course on how STARK proofs work, built one idea at a time. Every 
 ## Lessons
 
 1. [Finite fields](lessons/01-finite-fields.html)
-2. Polynomials (soon)
+2. [Polynomials](lessons/02-polynomials.html)
 3. Reed–Solomon codes (soon)
 4. Merkle trees and Fiat–Shamir (soon)
 5. FRI (soon)
