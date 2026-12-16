@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2. Polinomi · STARK od nule</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right"><span class="progress" title="Lekcija 2 od 7"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i>&nbsp; Lekcija 2 od 7</span><a class="lang" href="../../lessons/02-polynomials.html">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 2</div>
+  <h1>Polinomi</h1>
+  <p class="lede">Kako se kolona brojeva pretvara u jedan polinom, i zašto se dva različita polinoma retko poklapaju.</p>
+
+  <h2>Izračunavanje je kolona brojeva</h2>
+  <p>Kad program radi, ostavlja zapis svakog koraka: to je <strong>trace</strong>. Za Fibonacci niz, jedna kolona trace-a je jednostavno</p>
+  <pre>1, 1, 2, 3, 5, 8, …</pre>
+  <p>STARK ne proverava te brojeve jedan po jedan. On celu kolonu pretvori u <strong>jedan polinom</strong>, pa proverava polinom. Da bismo videli zašto to pomaže, prvo treba da vidimo kako to pretvaranje radi.</p>
+
+  <h2>Prvo, sa običnim brojevima</h2>
+  <p>Pre nego što se vratimo satovima, pogledaj ideju sa običnim brojevima, gde je polinom glatka kriva koju možeš da vidiš. Stavi četiri vrednosti trace-a na <code>x = 0, 1, 2, 3</code>. Kroz njih prolazi tačno jedna kriva stepena 3. Vuci plave tačke i kriva ih prati.</p>
+  <p>Sad varalica: njegove narandžaste tačke su iste kao poštene, osim jedne. Vuci bilo koju narandžastu tačku i gledaj šta se dešava sa njegovom krivom.</p>
+
+  <div class="widget">
+    <div class="legend">
+      <span><i class="k-line" style="background:#1d4ed8"></i>poštena kriva</span>
+      <span><i class="k-line" style="background:#c2410c"></i>kriva varalice</span>
+      <span><i style="background:#15803d;border-radius:50%"></i>gde se dve krive sreću</span>
+    </div>
+    <svg class="plot" id="curve"></svg>
+    <div class="result" id="curve-result"></div>
+  </div>
+
+  <p>Jedna promenjena vrednost iskrivi krivu varalice skoro svuda: između redova, iza njih, svuda osim u par tačaka preseka. Dve različite krive stepena 3 mogu da se seku najviše 3 puta. To je ceo trik STARK-a na jednoj slici. Mala laž u podacima postaje velika, vidljiva razlika u polinomu, pa je provera na nasumičnom mestu otkriva.</p>
+
+  <h2>Gde žive redovi: koreni jedinice</h2>
+  <p>Svakom redu treba neko <code>x</code> na kome sedi. STARK koristi stepene posebnog elementa <code>ω</code> (omega) za koji važi <code>ωⁿ = 1</code>, koji se zove <strong>n-ti koren jedinice</strong>. U polju sa <code>p = 17</code>, element <code>ω = 4</code> radi za <code>n = 4</code>:</p>
+  <pre>4⁰ = 1     4¹ = 4     4² = 16     4³ = 64 mod 17 = 13     4⁴ = 52 mod 17 = 1</pre>
+  <p>Dakle, četiri reda trace-a sede na <code>x = 1, 4, 16, 13</code>: to je <strong>domen</strong>. Korisno je to što je prelazak na <em>sledeći red</em> samo množenje sa <code>ω</code>: red 0 je na <code>1</code>, red 1 na <code>4 · 1 = 4</code>, red 2 na <code>4 · 4 = 16</code>, i tako dalje, uz vraćanje na početak na kraju. Pravilo koje povezuje red sa sledećim postaje pravilo o <code>T(x)</code> i <code>T(ωx)</code>.</p>
+
+  <h2>Od kolone do polinoma</h2>
+  <p>Kroz bilo kojih <code>n</code> tačaka prolazi tačno jedan polinom stepena manjeg od <code>n</code>. Njegovo nalaženje se zove <strong>interpolacija</strong>, i za nju treba deljenje, zbog čega je lekcija 1 insistirala na prostom <code>p</code>. Promeni trace i gledaj kako se polinom menja. Onda ga izračunaj u nekoj tački <code>z</code>.</p>
+
+  <div class="widget" id="interp">
+    <div class="controls">
+      <label>trace</label>
+      <input data-i="0" type="number" value="1">
+      <input data-i="1" type="number" value="1">
+      <input data-i="2" type="number" value="2">
+      <input data-i="3" type="number" value="3">
+      <label>z <input id="i-z" type="number" value="2"></label>
+    </div>
+    <div class="result" id="i-poly"></div>
+    <div class="legend"><span><i class="k-dom"></i>redovi trace-a (domen)</span><span><i class="k-focus"></i>tačka z</span></div>
+    <div class="table-wrap"><table class="grid" id="i-table"></table></div>
+    <div class="result" id="i-eval"></div>
+    <div class="note">U plavim kolonama polinom mora da bude jednak trace-u. Svuda drugde je i dalje definisan: jedan polinom daje vrednost u svih 17 tačaka polja.</div>
+  </div>
+
+  <p>Ovo je ključni korak. Trace ima samo četiri broja, ali polinom ima vrednost <em>svuda</em>. Prover može da bude upitan za <code>T(z)</code> za neko <code>z</code> koje uopšte nije red. To pitanje je srž poslednje lekcije.</p>
+
+  <h2>Dva različita polinoma se retko poklapaju</h2>
+  <p>Recimo da varalica promeni samo jedan broj u trace-u. Njegov polinom <code>T′</code> je drugačiji polinom od poštenog <code>T</code>. Gde se i dalje poklapaju?</p>
+
+  <div class="widget" id="agree">
+    <div class="controls">
+      <label>trace varalice</label>
+      <input data-i="0" type="number" value="1">
+      <input data-i="1" type="number" value="1">
+      <input data-i="2" type="number" value="2">
+      <input data-i="3" type="number" value="4">
+    </div>
+    <div class="legend"><span><i class="k-dom"></i>redovi trace-a</span><span><i class="k-match"></i>ovde se T i T′ poklapaju</span></div>
+    <div class="table-wrap"><table class="grid" id="a-table"></table></div>
+    <div class="result" id="a-result"></div>
+  </div>
+
+  <p>U konačnom polju nema glatke krive: polinom je oblak tačaka, po jedna iznad svakog <code>x</code>. Ali brojanje je potpuno isto kao sa krivama gore.</p>
+  <div class="widget">
+    <div class="legend">
+      <span><i style="background:#1d4ed8;border-radius:50%"></i>pošteni T</span>
+      <span><i style="background:#fff;border:2px solid #c2410c;border-radius:50%"></i>T′ varalice</span>
+      <span><i style="background:#15803d;border-radius:50%"></i>oba (ovde se poklapaju)</span>
+      <span><i class="k-dom"></i>redovi trace-a</span>
+    </div>
+    <svg class="plot" id="dots" style="max-width:520px;margin:0 auto"></svg>
+    <div class="plot-caption">Jedna kolona za svako x. Gde se T i T′ razlikuju, siva linija spaja plavu tačku i narandžasti kružić. Promeni trace varalice gore da pomeriš njegove kružiće.</div>
+  </div>
+
+  <p>Razlika <code>T − T′</code> je i sama polinom stepena najviše 3, a polinom stepena <code>d</code> koji nije nula ima najviše <code>d</code> korena. Dakle, dva <em>različita</em> polinoma stepena 3 poklapaju se u najviše 3 tačke. Ako verifikator nasumično izabere <code>z</code>, varalica prolazi samo ako <code>z</code> padne na jednu od tih par tačaka.</p>
+  <div class="callout">Ovo je ideja <strong>Schwartz–Zippel</strong> leme, i razlog zašto je jedna nasumična tačka dovoljna. U pravom proveru polinomi imaju stepen oko 4.000, a <code>z</code> se bira iz polja sa oko 2¹²⁴ elemenata. Šansa da padne na tačku poklapanja je oko 4.000 / 2¹²⁴, što je manje od 2⁻¹¹⁰.</div>
+
+  <h2>Iste ideje u stark-prover-u</h2>
+  <p>Domen je niz stepena od <code>ω</code>, a prelazak na sledeći red je korak duž tog niza. U verifikatoru se sledeći red za upit <code>i</code> čita na poziciji</p>
+  <pre>(i + c.blowup) % d.size()</pre>
+  <p>Ono <code>% d.size()</code> je vraćanje na početak koje si video gore: posle poslednjeg reda dolazi prvi. (O <code>blowup</code>-u je lekcija 3.)</p>
+  <p>U DEEP-ALI modu, prover šalje <code>T(z)</code> i <code>T(ωz)</code> za nasumično <code>z</code> van domena, tačno kao izračunavanje u prvom widgetu, a verifikator tamo proverava pravila programa umesto u redovima.</p>
+
+  <h2>Proveri se</h2>
+  <div class="widget" id="exercises">
+    <div class="exercise" data-answer="7">
+      <p>1. Prava ima <code>T(1) = 3</code> i <code>T(2) = 5</code>, dakle <code>T(x) = 2x + 1</code>. Koliko je <code>T(3)</code>?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="16">
+      <p>2. U domenu <code>1, 4, 16, 13</code> sa <code>ω = 4</code>, jedan red je na <code>x = 4</code>. Na kom <code>x</code> je sledeći red?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="1">
+      <p>3. A posle poslednjeg reda, na <code>x = 13</code>? (Izračunaj <code>4 · 13</code> mod 17.)</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="3">
+      <p>4. Dva različita polinoma stepena 3 mogu da se poklope u najviše koliko tačaka?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p><em>Ovde ide tvoj rezime, tvojim rečima: zašto trace postaje polinom, i zašto je dovoljno proveriti ga u jednoj nasumičnoj tački?</em></p>
+
+  <nav class="pager">
+    <a href="01-finite-fields.html">← Konačna polja</a>
+    <a href="03-reed-solomon.html">Dalje: Reed–Solomon kodovi →</a>
+  </nav>
+</main>
+
+<script type="module">
+import { mul, interpolate, evaluate, formatPoly, mod } from "../../assets/field.js";
+import { realPlot, realInterpolate, fieldPlot, COLORS } from "../../assets/plot.js";
+
+const P = 17, OMEGA = 4;
+const DOMAIN = [0, 1, 2, 3].map(k => { let x = 1; for (let i = 0; i < k; i++) x = mul(x, OMEGA, P); return x; });
+const values = box => [...box.querySelectorAll("input[data-i]")].map(i => mod(+i.value || 0, P));
+
+function fieldTable(table, rows) {
+  table.replaceChildren();
+  const head = table.insertRow();
+  head.append(Object.assign(document.createElement("th"), { textContent: "x" }));
+  for (let x = 0; x < P; x++) {
+    const th = Object.assign(document.createElement("th"), { textContent: x });
+    if (DOMAIN.includes(x)) th.className = "dom";
+    head.append(th);
+  }
+  rows.forEach(({ label, cell }) => {
+    const tr = table.insertRow();
+    tr.append(Object.assign(document.createElement("th"), { textContent: label }));
+    for (let x = 0; x < P; x++) {
+      const td = tr.insertCell();
+      cell(td, x);
+      if (DOMAIN.includes(x) && !td.className) td.className = "dom";
+    }
+  });
+}
+
+// ---------- Interpolation widget ----------
+const ib = document.getElementById("interp"), iz = document.getElementById("i-z");
+function drawInterp() {
+  const ys = values(ib), T = interpolate(DOMAIN, ys, P);
+  const z = mod(+iz.value || 0, P);
+  document.getElementById("i-poly").textContent = formatPoly(T) + "   (mod 17)";
+  fieldTable(document.getElementById("i-table"), [{
+    label: "T(x)",
+    cell: (td, x) => {
+      td.textContent = evaluate(T, x, P);
+      if (DOMAIN.includes(x)) td.className = "dom";
+      if (x === z) td.classList.add("focus");
+    },
+  }]);
+  const inDomain = DOMAIN.includes(z);
+  document.getElementById("i-eval").innerHTML =
+    `T(${z}) = <strong style="color:#c2410c">${evaluate(T, z, P)}</strong>` +
+    (inDomain ? ` <span class="note">(z je red: ovo je vrednost trace-a ${ys[DOMAIN.indexOf(z)]})</span>`
+              : ` <span class="note">(z nije red: ova vrednost postoji samo zato što je T polinom)</span>`);
+}
+ib.querySelectorAll("input").forEach(i => i.addEventListener("input", drawInterp));
+drawInterp();
+
+// ---------- Agreement widget ----------
+const ab = document.getElementById("agree");
+function drawAgree() {
+  const T = interpolate(DOMAIN, values(ib), P);
+  const C = interpolate(DOMAIN, values(ab), P);
+  const same = [];
+  fieldTable(document.getElementById("a-table"), [
+    { label: "T", cell: (td, x) => { td.textContent = evaluate(T, x, P); } },
+    { label: "T′", cell: (td, x) => {
+        const a = evaluate(T, x, P), b = evaluate(C, x, P);
+        td.textContent = b;
+        if (a === b) { td.className = "match"; same.push(x); }
+      } },
+  ]);
+  const identical = T.every((c, k) => c === C[k]);
+  document.getElementById("a-result").innerHTML = identical
+    ? `Dva trace-a su ista, pa su i polinomi isti. Promeni jedan broj u trace-u varalice.`
+    : `Poklapaju se u <strong style="color:#c2410c">${same.length}</strong> od 17 tačaka (x = ${same.join(", ")}). ` +
+      `Nasumično z hvata varalicu sa verovatnoćom ${17 - same.length}/17.`;
+}
+ab.querySelectorAll("input").forEach(i => i.addEventListener("input", drawAgree));
+ib.querySelectorAll("input").forEach(i => i.addEventListener("input", drawAgree));
+drawAgree();
+
+// ---------- Real-number curves ----------
+const honestY = [1, 1, 2, 3], cheatY = [1, 1, 2, 4];
+function drawCurve() {
+  const f = realInterpolate(honestY.map((y, x) => [x, y]));
+  const g = realInterpolate(cheatY.map((y, x) => [x, y]));
+  const same = honestY.every((y, i) => y === cheatY[i]);
+  // Crossings: sign changes of f − g on a fine grid, plus exact touch points.
+  const meets = [];
+  if (!same) {
+    let prev = null;
+    for (let i = 0; i <= 3000; i++) {
+      const x = -1 + (6 * i) / 3000, d = f(x) - g(x);
+      if (Math.abs(d) < 1e-9 || (prev !== null && Math.sign(d) !== Math.sign(prev.d))) {
+        const xm = Math.abs(d) < 1e-9 ? x : (prev.x + x) / 2;
+        if (!meets.some(m => Math.abs(m - xm) < 0.02)) meets.push(xm);
+      }
+      prev = { x, d };
+    }
+  }
+  realPlot(document.getElementById("curve"), {
+    xRange: [-1, 5], yRange: [-6, 10], height: 320, xTicks: [-1, 0, 1, 2, 3, 4, 5], yTicks: [-5, 0, 5, 10],
+    curves: [{ fn: f, color: COLORS.blue }, ...(same ? [] : [{ fn: g, color: COLORS.orange, dash: "7 5" }])],
+    points: [
+      ...cheatY.map((y, x) => ({ x, y, color: COLORS.orange, hollow: true, drag: v => { cheatY[x] = v; drawCurve(); } })),
+      ...honestY.map((y, x) => ({ x, y, color: COLORS.blue, drag: v => { honestY[x] = v; drawCurve(); } })),
+      ...meets.map(x => ({ x, y: f(x), color: COLORS.green })),
+    ],
+  });
+  const changed = honestY.filter((y, i) => y !== cheatY[i]).length;
+  document.getElementById("curve-result").innerHTML = same
+    ? "Krive su iste. Odvuci neku narandžastu tačku od njene plave bliznakinje."
+    : `Promenjenih tačaka: ${changed}. Između x = −1 i 5 krive se sreću samo <strong style="color:#15803d">${meets.length}</strong> put${meets.length === 1 ? "" : "a"}, a svuda drugde se razlikuju.`;
+}
+drawCurve();
+
+// ---------- Finite-field dots ----------
+function drawDots() {
+  const T = interpolate(DOMAIN, values(ib), P), C = interpolate(DOMAIN, values(ab), P);
+  const honest = [], cheat = [], both = [], pairs = [];
+  for (let x = 0; x < P; x++) {
+    const a = evaluate(T, x, P), b = evaluate(C, x, P);
+    if (a === b) both.push([x, a]); else { honest.push([x, a]); cheat.push([x, b]); pairs.push([x, a, b]); }
+  }
+  fieldPlot(document.getElementById("dots"), { p: P, columns: DOMAIN, pairs, series: [
+    { points: cheat, color: COLORS.orange, hollow: true },
+    { points: honest, color: COLORS.blue },
+    { points: both, color: COLORS.green, r: 7.5 },
+  ] });
+}
+[...ib.querySelectorAll("input"), ...ab.querySelectorAll("input")].forEach(i => i.addEventListener("input", drawDots));
+drawDots();
+
+// ---------- Exercises ----------
+document.querySelectorAll(".exercise").forEach(ex => {
+  const input = ex.querySelector("input"), fb = ex.querySelector(".feedback");
+  const check = () => {
+    const ok = input.value.trim() !== "" && +input.value === +ex.dataset.answer;
+    fb.textContent = ok ? "Tačno" : "Ne još. Pokušaj ponovo";
+    fb.className = "feedback " + (ok ? "ok" : "no");
+  };
+  ex.querySelector("button").onclick = check;
+  input.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+});
+</script>
+</body>
+</html>

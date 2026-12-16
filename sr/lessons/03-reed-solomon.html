@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3. Reed–Solomon kodovi · STARK od nule</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right"><span class="progress" title="Lekcija 3 od 7"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i>&nbsp; Lekcija 3 od 7</span><a class="lang" href="../../lessons/03-reed-solomon.html">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 3</div>
+  <h1>Reed–Solomon kodovi</h1>
+  <p class="lede">Blowup, rate, i šta znači "blizu polinoma".</p>
+
+  <h2>Problem sa četiri vrednosti</h2>
+  <p>U lekciji 2 varalica je promenio jednu vrednost trace-a, a njegov polinom se i dalje poklapao sa poštenim u tri od četiri reda. Da verifikator može da gleda samo redove, promašio bi promenu tri puta od četiri.</p>
+  <p>Rešenje je da se <strong>trace raširi</strong>. Prover izračuna polinom trace-a na domenu koji je nekoliko puta veći od trace-a, i commituje sve te vrednosti. Faktor je <strong>blowup</strong> <code>b</code>, a rezultat se zove <strong>low-degree extension</strong> (proširenje niskog stepena).</p>
+
+  <h2>Širenje trace-a</h2>
+  <p>Zadržavamo <code>p = 17</code> i trace <code>1, 1, 2, 3</code> iz lekcije 2, i uzimamo blowup <code>b = 4</code>. Veliki domen ima <code>4 · 4 = 16</code> tačaka: stepene od <code>g = 6</code>, koji ima red 16 po modulu 17. Svaki četvrti stepen od <code>g</code> je stepen od <code>ω = 6⁴ mod 17 = 4</code>, pa četiri reda trace-a iz lekcije 2 sede unutar velikog domena.</p>
+
+  <div class="widget" id="lde">
+    <div class="controls">
+      <label>pošten trace</label>
+      <input data-t="0" type="number" value="1"><input data-t="1" type="number" value="1">
+      <input data-t="2" type="number" value="2"><input data-t="3" type="number" value="3">
+    </div>
+    <div class="controls">
+      <label>trace varalice</label>
+      <input data-c="0" type="number" value="1"><input data-c="1" type="number" value="1">
+      <input data-c="2" type="number" value="2"><input data-c="3" type="number" value="4">
+    </div>
+    <div class="legend"><span><i class="k-dom"></i>redovi trace-a</span><span><i class="k-changed"></i>vrednost varalice se razlikuje od poštene</span></div>
+    <div class="table-wrap"><table class="grid" id="l-table"></table></div>
+    <div class="result" id="l-result"></div>
+    <div class="note">Plave kolone su četiri reda trace-a. Ostalih dvanaest postoje samo zato što je trace polinom.</div>
+  </div>
+
+  <p>Jedan promenjen red postao je razlika na <strong>13 od 16</strong> pozicija. To nije slučajnost: dva različita polinoma stepena manjeg od 4 poklapaju se u najviše 3 tačke, pa moraju da se razlikuju u bar <code>16 − 3 = 13</code>. Mala laž u trace-u postaje velika razlika u proširenju, laka za otkrivanje.</p>
+
+  <h2>Kodne reči, rate i rastojanje</h2>
+  <p>Lista od 16 vrednosti je <strong>kodna reč</strong> <strong>Reed–Solomon koda</strong>: vrednosti polinoma stepena manjeg od <code>n</code> na domenu veličine <code>n · b</code>. Dva broja opisuju kod:</p>
+  <ul>
+    <li><strong>Rate</strong> <code>ρ = 1/b</code>: udeo kodne reči koji je prava informacija. Ovde je <code>ρ = 4/16 = 1/4</code>.</li>
+    <li><strong>Rastojanje</strong>: bilo koje dve različite kodne reči razlikuju se u bar <code>n·b − n + 1</code> pozicija, što je udeo od oko <code>1 − ρ</code>.</li>
+  </ul>
+  <p>Veći blowup znači veće rastojanje, pa se laži lakše hvataju, ali i veći domen koji prover mora da izračuna i commituje. U stark-prover-u je podrazumevano <code>blowup: 4</code> (<code>crates/core/src/config.rs</code>).</p>
+
+  <h2>"Blizu polinoma"</h2>
+  <p>Verifikator nikad ne vidi celu kodnu reč, samo par pozicija. Zato ne može da pita "da li je ovo tačno polinom?". Može samo da pita "da li je ova reč <strong>blizu</strong> nekog polinoma?", odnosno da li se sa nekim poklapa svuda osim u malom udelu <code>δ</code> pozicija.</p>
+  <p>Ispod klikni na bilo koju ćeliju reči da je promeniš. Widget pretražuje sve polinome stepena manjeg od 4 i nalazi onaj koji je najbliži tvojoj reči.</p>
+
+  <div class="widget" id="near">
+    <div class="controls">
+      <button class="ghost" id="n-reset">Vrati na poštenu kodnu reč</button>
+    </div>
+    <div class="legend"><span><i class="k-changed"></i>ćelije koje si promenio (klikni bilo koju ćeliju u redu "reč")</span><span><span style="color:var(--bad);font:700 13px var(--mono)">7</span> gde se najbliži polinom ne slaže sa reči</span></div>
+    <div class="table-wrap"><table class="grid" id="n-table"></table></div>
+    <div class="legend" style="margin-top:14px">
+      <span><i style="background:#15803d;border-radius:50%"></i>najbliži polinom</span>
+      <span><i style="background:#1d4ed8;border-radius:50%"></i>vrednost reči na tom polinomu</span>
+      <span><i style="background:#fff;border:2px solid #b91c1c;border-radius:50%"></i>vrednost reči van njega</span>
+    </div>
+    <svg class="plot" id="n-dots" style="max-width:520px;margin:0 auto"></svg>
+    <div class="result" id="n-result"></div>
+  </div>
+
+  <p>Dok promeniš najviše 6 ćelija, najbliži polinom je i dalje pošten, i on je jedini polinom tako blizu. Šest je <strong>radijus jedinstvenog dekodiranja</strong>: do udela <code>δ = (1 − ρ)/2 = 3/8</code> od 16 pozicija može da postoji samo jedan polinom u blizini. Promeni više, i neki drugi polinom može da postane jednako blizu, ili bliži.</p>
+  <div class="callout">Svaki argument o bezbednosti STARK-a oslanja se na ovu sliku. Lekcija 5 pokazuje kako FRI proverava da je reč blizu polinoma niskog stepena sa samo nekoliko upita. Lekcija 7 pokazuje šta pođe naopako kad se "blizu" pomeša sa "jednako".</div>
+
+  <h2>Proveri se</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="16">
+      <p>1. Trace ima <code>n = 4</code> reda i blowup <code>b = 4</code>. Koliko tačaka ima prošireni domen?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="13">
+      <p>2. Dva različita polinoma stepena manjeg od 4 izračunata su u tim tačkama. U najmanje koliko vrednosti se razlikuju?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="6">
+      <p>3. Sa <code>ρ = 1/4</code>, radijus jedinstvenog dekodiranja je <code>(1 − ρ)/2</code> pozicija. Koliko je to od 16 pozicija?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="16">
+      <p>4. Isti trace sa blowup-om <code>b = 16</code>: rate je <code>1/?</code></p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p><em>Ovde ide tvoj rezime: zašto STARK širi trace na veći domen, i šta znači "blizu polinoma"?</em></p>
+
+  <nav class="pager">
+    <a href="02-polynomials.html">← Polinomi</a>
+    <a href="04-merkle-fiat-shamir.html">Dalje: Merkle stabla i Fiat–Shamir →</a>
+  </nav>
+</main>
+
+<script type="module">
+import { mod, mul, pow, interpolate, evaluate } from "../../assets/field.js";
+import { setupExercises, table } from "../../assets/lesson.js";
+import { fieldPlot, COLORS } from "../../assets/plot.js";
+
+const P = 17, G = 6, N = 4, B = 4, SIZE = N * B;
+const BIG = Array.from({ length: SIZE }, (_, k) => pow(G, k, P));     // g^0 .. g^15
+const ROWS = Array.from({ length: N }, (_, k) => BIG[k * B]);          // 1, 4, 16, 13
+const isRow = k => k % B === 0;
+const read = (box, attr) => [...box.querySelectorAll(`input[${attr}]`)].map(i => mod(+i.value || 0, P));
+const header = { label: "x", columns: BIG };
+
+// ---------- Low-degree extension ----------
+const lde = document.getElementById("lde");
+function drawLde() {
+  const T = interpolate(ROWS, read(lde, "data-t"), P);
+  const C = interpolate(ROWS, read(lde, "data-c"), P);
+  let diff = 0;
+  table(document.getElementById("l-table"), header, [
+    { label: "pošten", cell: (td, k) => { td.textContent = evaluate(T, BIG[k], P); } },
+    { label: "varalica", cell: (td, k) => {
+        const a = evaluate(T, BIG[k], P), c = evaluate(C, BIG[k], P);
+        td.textContent = c;
+        if (a !== c) { diff++; td.className = "changed"; }
+      } },
+  ], isRow);
+  const rowDiff = read(lde, "data-t").filter((v, i) => v !== read(lde, "data-c")[i]).length;
+  document.getElementById("l-result").innerHTML = diff === 0
+    ? "Trace-ovi su isti. Promeni jednu vrednost u trace-u varalice."
+    : `Promenjenih redova: ${rowDiff} → razlikuje se <strong style="color:#c2410c">${diff} od ${SIZE}</strong> pozicija.`;
+}
+lde.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { drawLde(); resetNear(); }));
+
+// ---------- Nearest polynomial ----------
+let word = [];
+function honestWord() {
+  const T = interpolate(ROWS, read(lde, "data-t"), P);
+  return BIG.map(x => evaluate(T, x, P));
+}
+// The nearest polynomial of degree < 4 agrees with the word on at least 4 positions
+// (unless every polynomial is far), so trying every 4-subset of positions finds it.
+function nearest(w) {
+  let best = null, bestAgree = -1, ties = 0;
+  const seen = new Set();
+  for (let a = 0; a < SIZE; a++) for (let b = a + 1; b < SIZE; b++)
+  for (let c = b + 1; c < SIZE; c++) for (let d = c + 1; d < SIZE; d++) {
+    const idx = [a, b, c, d];
+    const poly = interpolate(idx.map(i => BIG[i]), idx.map(i => w[i]), P);
+    const key = poly.join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const agree = BIG.filter((x, i) => evaluate(poly, x, P) === w[i]).length;
+    if (agree > bestAgree) { best = poly; bestAgree = agree; ties = 1; }
+    else if (agree === bestAgree) ties++;
+  }
+  return { poly: best, agree: bestAgree, ties };
+}
+function drawNear() {
+  const honest = honestWord();
+  const { poly, agree, ties } = nearest(word);
+  const changed = word.filter((v, i) => v !== honest[i]).length;
+  table(document.getElementById("n-table"), header, [
+    { label: "reč", cell: (td, k) => {
+        td.textContent = word[k];
+        td.className = word[k] !== honest[k] ? "changed click" : "click";
+        td.onclick = () => { word[k] = mod(word[k] + 1, P); drawNear(); };
+      } },
+    { label: "najbliži", cell: (td, k) => {
+        const v = evaluate(poly, BIG[k], P);
+        td.textContent = v;
+        if (v !== word[k]) td.className = "wrong";
+      } },
+  ]);
+  const on = [], off = [], curve = [];
+  for (let x = 0; x < P; x++) curve.push([x, evaluate(poly, x, P)]);
+  const pairs = [];
+  BIG.forEach((x, i) => {
+    const v = evaluate(poly, x, P);
+    if (v === word[i]) on.push([x, word[i]]); else { off.push([x, word[i]]); pairs.push([x, v, word[i]]); }
+  });
+  fieldPlot(document.getElementById("n-dots"), { p: P, columns: ROWS, pairs, series: [
+    { points: curve, color: COLORS.green, r: 9 },
+    { points: on, color: COLORS.blue, r: 5 },
+    { points: off, color: COLORS.red, hollow: true, r: 6 },
+  ] });
+  const isHonest = BIG.every((x, i) => evaluate(poly, x, P) === honest[i]);
+  const dist = SIZE - agree;
+  document.getElementById("n-result").innerHTML =
+    `Promenjenih ćelija: <strong>${changed}</strong>. ` +
+    `Najbliži polinom se od reči razlikuje u <strong style="color:#c2410c">${dist}</strong> od 16 pozicija (δ = ${dist}/16). ` +
+    (ties > 1 ? `<br>Različitih polinoma podjednako blizu: ${ties}. Reč više ne upućuje na jedan odgovor.`
+      : isHonest ? `<br>To je pošteni polinom${dist <= 6 ? ", i unutar radijusa jedinstvenog dekodiranja nijedan drugi polinom nije tako blizu." : "."}`
+      : `<br>To <strong>više nije</strong> pošteni polinom.`);
+}
+function resetNear() { word = honestWord(); drawNear(); }
+document.getElementById("n-reset").onclick = resetNear;
+
+drawLde();
+resetNear();
+setupExercises();
+</script>
+</body>
+</html>

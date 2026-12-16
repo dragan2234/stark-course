@@ -1,0 +1,110 @@
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right">@@PROGRESS@@<a class="lang" href="@@EN@@">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 6</div>
+  <h1>Ograničenja i količnici</h1>
+  <p class="lede">Kako "program je poštovao pravila u svakom redu" postaje "ovo deljenje nema ostatak".</p>
+
+  <h2>Od pravila do korena</h2>
+  <p>FRI može da proveri da je commitovana reč blizu polinoma niskog stepena. Ali dokazu izračunavanja treba više od <em>nekog</em> polinoma: polinom trace-a mora da poštuje pravila programa u svakom redu. Spisak tih pravila je <strong>AIR</strong> (Algebraic Intermediate Representation).</p>
+  <p>Svako pravilo napiši tako da je jednako nuli kad važi. Za Fibonacci, "svaka vrednost je zbir dve pre nje" postaje</p>
+  <pre>R(x) = T(ω²x) − T(ωx) − T(x)</pre>
+  <p>što mora da bude <code>0</code> u svakom redu <code>x</code> u kome pravilo važi. Jezikom polinoma: <strong>ti redovi moraju da budu koreni od R</strong>.</p>
+
+  <h2>Koreni znače deljivost</h2>
+  <p>Broj <code>a</code> je koren polinoma tačno kad ga <code>(x − a)</code> deli. Dakle, "R je nula u svim redovima" je isto što i "R je deljiv sa"</p>
+  <pre>Z(x) = (x − red₁)(x − red₂)…(x − redₖ)</pre>
+  <p>što je <strong>polinom koji se anulira</strong> (vanishing polynomial, zerofier) na tim redovima. Ako pravila važe, <strong>količnik</strong> <code>Q(x) = R(x) / Z(x)</code> je običan polinom niskog stepena. Ako se pravilo prekrši makar u jednom redu, deljenje ostavlja ostatak, i <code>Q</code> uopšte nije polinom.</p>
+
+  <h3>Viđeno sa običnim brojevima</h3>
+  <p>Ovde su redovi <code>x = 1, 2, 3, 4</code>. Klizač krši pravilo u redu 3 za iznos koji izabereš.</p>
+
+  <div class="widget">
+    <div class="controls">
+      <label>greška u redu 3 <input id="err" type="range" min="-2" max="2" step="0.25" value="0" style="width:180px;vertical-align:middle"></label>
+      <span class="mono" id="err-v">0</span>
+    </div>
+    <div class="plot-pair">
+      <div>
+        <svg class="plot" id="r-plot"></svg>
+        <div class="plot-caption">R(x): pravilo, koje treba da bude 0 u svakom redu</div>
+      </div>
+      <div>
+        <svg class="plot" id="q-plot"></svg>
+        <div class="plot-caption">Q(x) = R(x) / Z(x)</div>
+      </div>
+    </div>
+    <div class="result" id="q-result"></div>
+  </div>
+
+  <p>Bez greške, <code>R</code> dodiruje nulu u svakom redu, a količnik je glatka, blaga kriva: polinom niskog stepena. Prekrši pravilo u redu 3 i <code>R</code> promaši taj koren. Deljenje sa <code>Z</code>, koji <em>jeste</em> nula u toj tački, izbaci količnik u beskonačnost. Nijedan polinom to ne radi.</p>
+  <div class="callout">Ovo je most između programa i FRI-ja. Prover commituje količnik. Ako je bilo koje pravilo prekršeno bilo gde, commitovana reč ne može da bude blizu polinoma niskog stepena, i FRI je odbija. Verifikator nikad ne mora da gleda redove jedan po jedan.</div>
+
+  <h2>Isto to na satu</h2>
+  <p>Vraćamo se polju sa <code>p = 17</code>, domenu <code>1, 4, 16, 13</code> i <code>ω = 4</code> iz lekcije 2. Fibonacci pravilo povezuje tri uzastopna reda, pa važi u prva dva reda, <code>x = 1</code> i <code>x = 4</code>, i</p>
+  <pre>Z(x) = (x − 1)(x − 4) = x² + 12x + 4   (mod 17)</pre>
+  <p>Promeni trace. Widget pravi <code>R</code> od polinoma trace-a, izračuna ga u redovima i podeli sa <code>Z</code>.</p>
+
+  <div class="widget" id="div">
+    <div class="controls">
+      <label>trace</label>
+      <input data-i="0" type="number" value="1"><input data-i="1" type="number" value="1">
+      <input data-i="2" type="number" value="2"><input data-i="3" type="number" value="3">
+    </div>
+    <div class="legend"><span><i class="k-dom"></i>redovi u kojima pravilo mora da važi</span><span><i class="k-changed"></i>ovde je pravilo prekršeno</span></div>
+    <div class="table-wrap"><table class="grid" id="d-table"></table></div>
+    <div class="result" id="d-result"></div>
+  </div>
+
+  <p>Sa poštenim trace-om <code>1, 1, 2, 3</code>, ostatak je <code>0</code>, a količnik je polinom stepena 1. Promeni poslednju vrednost i pravilo se kvari u <code>x = 4</code>. Promeni treću, i kvari se u oba reda, jer ta vrednost učestvuje u oba. U svakom slučaju pojavi se ostatak.</p>
+  <p>Na celom domenu od sva četiri reda, polinom koji se anulira ima lepu prečicu. Redovi su 4. koreni jedinice, brojevi za koje važi <code>x⁴ = 1</code>, pa je</p>
+  <pre>(x − 1)(x − 4)(x − 16)(x − 13) = x⁴ − 1   (mod 17)</pre>
+  <p>Verifikator može da izračuna <code>Z</code> u bilo kojoj tački sa jednim stepenovanjem i jednim oduzimanjem, ma koliko trace bio dug.</p>
+
+  <h2>Granična pravila, i mnogo pravila odjednom</h2>
+  <p>Neka pravila važe samo u jednom redu: prva vrednost mora da bude <code>1</code>, poslednja mora da bude tvrđeni rezultat. To su <strong>granična ograničenja</strong> (boundary constraints) i rade se isto: <code>T(x) − 1</code> mora da bude deljivo sa <code>(x − prvi red)</code>.</p>
+  <p>Pravi program ima mnogo pravila. Umesto da pokreće FRI za svako pravilo posebno, prover sve količnike kombinuje u jedan, sa nasumičnim težinama izvučenim iz transkripta (lekcija 4). Taj jedan polinom je <strong>kompozicioni polinom</strong> <code>C</code>. Ako je makar jedno pravilo prekršeno, ni kombinacija skoro sigurno nije polinom, jer varalica ne može da predvidi težine.</p>
+
+  <h2>Iste ideje u stark-prover-u</h2>
+  <p>Fibonacci AIR koristi dve kolone, <code>(a, b) → (b, a + b)</code>, umesto jedne, pa njegova pravila povezuju samo dva uzastopna reda (<code>crates/core/src/fibonacci.rs</code>):</p>
+  <pre>pub fn constraints(public: &PublicInputs, row: [F; 2], next: [F; 2]) -> [F; 6] {
+    let [u, v] = transition(row, next);   // next[0] − b, next[1] − a − b
+    [
+        u,
+        v,
+        row[0] - public.initial[0],       // granično: prvi red
+        row[1] - public.initial[1],
+        row[0] - public.final_state[0],   // granično: poslednji red
+        row[1] - public.final_state[1],
+    ]
+}</pre>
+  <p>Šest pravila, od kojih svako mora da bude nula u svojim redovima. Prover svako deli njegovim polinomom koji se anulira i kombinuje rezultate u kompozicioni polinom koji commituje.</p>
+  <p>Ostaje jedno pitanje: <em>gde</em> verifikator proverava da <code>C · Z</code> zaista jednako pravilima? Ispostavilo se da je to jako bitno, i o tome je poslednja lekcija.</p>
+
+  <h2>Proveri se</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="0">
+      <p>1. Sa <code>Z(x) = x⁴ − 1</code> po modulu 17, koliko je <code>Z(4)</code>? (<code>4⁴ = 256</code>.)</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="15">
+      <p>2. A <code>Z(2)</code>?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="1">
+      <p>3. Trace je <code>1, 1, 2, 4</code> u redovima <code>x = 1, 4, 16, 13</code>. Koliko je Fibonacci pravilo <code>T(ω²x) − T(ωx) − T(x)</code> u <code>x = 4</code>? (Redovi posle 4 su 16 i 13.)</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p><em>Ovde ide tvoj rezime: kako "pravila važe u svakom redu" postaje tvrdnja koju FRI može da proveri?</em></p>
+
+  <nav class="pager">
+    <a href="05-fri.html">← FRI</a>
+    <a href="07-attack-deep-ali.html">Dalje: Napad, i DEEP-ALI →</a>
+  </nav>
+</main>

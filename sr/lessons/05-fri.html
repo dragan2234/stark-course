@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5. FRI · STARK od nule</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right"><span class="progress" title="Lekcija 5 od 7"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i>&nbsp; Lekcija 5 od 7</span><a class="lang" href="../../lessons/05-fri.html">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 5</div>
+  <h1>FRI</h1>
+  <p class="lede">Preklapanje polinoma na pola, dok ne postane dovoljno mali da se proveri direktno.</p>
+
+  <h2>Pitanje na koje FRI odgovara</h2>
+  <p>Prover je commitovao reč vrednosti (lekcija 4) i tvrdi da je to kodna reč: vrednosti nekog polinoma niskog stepena (lekcija 3). Verifikator ne može da pročita celu reč. <strong>FRI</strong> (Fast Reed–Solomon Interactive Oracle Proof of Proximity) mu omogućava da proveri da je reč <em>blizu</em> polinoma niskog stepena, čitajući samo par pozicija.</p>
+
+  <h2>Deljenje polinoma na dva dela</h2>
+  <p>Svaki polinom može da se podeli na parne i neparne stepene:</p>
+  <pre>f(x) = 6 + 6x + 4x² + 2x³
+     = (6 + 4x²) + x·(6 + 2x²)
+     = f_even(x²) + x · f_odd(x²)      gde je  f_even(y) = 6 + 4y,  f_odd(y) = 6 + 2y</pre>
+  <p>Verifikator pošalje nasumičan broj <code>β</code>, a prover <strong>preklopi</strong> dve polovine u jednu:</p>
+  <pre>g(y) = f_even(y) + β · f_odd(y)</pre>
+  <p>Novi polinom <code>g</code> ima <strong>upola manji stepen</strong>, i živi na <strong>upola manjem domenu</strong>: <code>x</code> i <code>−x</code> imaju isti kvadrat, pa 16 tačaka postaje 8. Preklapaj iznova i iznova, i polinom se smanji do konstante koju verifikator može direktno da proveri.</p>
+
+  <h2>Preklopi sam</h2>
+  <p>Ispod je polinom iz lekcije 2 na domenu od 16 tačaka iz lekcije 3. Izaberi dva broja za preklapanje. Klikni ćeliju prvog sloja da pokvariš reč, tako da više nije polinom.</p>
+
+  <div class="widget" id="fri">
+    <div class="controls">
+      <label>β₁ <input id="b1" type="number" value="3"></label>
+      <label>β₂ <input id="b2" type="number" value="5"></label>
+      <button class="ghost" id="reset">Vrati reč</button>
+    </div>
+    <div class="legend"><span><i class="k-changed"></i>pokvarena vrednost (klikni bilo koju vrednost u sloju 0)</span><span><i class="k-dom"></i>poslednji sloj, proverava se direktno</span></div>
+    <div id="layers"></div>
+    <div class="result" id="final"></div>
+  </div>
+
+  <p>Poštena reč se preklopi do poslednjeg sloja u kome su sve vrednosti iste: konstanta, stepen 0. Pokvari makar jednu ćeliju i poslednji sloj više nije konstanta, pa verifikatorova <strong>završna provera</strong> pada, osim ako prover ne slaže i u srednjim slojevima, a provere upita ispod su tu da to uhvate.</p>
+
+  <h2>Šta verifikator zaista proverava</h2>
+  <p>Verifikator čita samo par pozicija. Za upit u tački <code>x</code> otvori <code>f(x)</code> i <code>f(−x)</code> i sam izračuna preklopljenu vrednost:</p>
+  <pre>g(x²) = (f(x) + f(−x))/2  +  β · (f(x) − f(−x))/(2x)</pre>
+  <p>Prva polovina vraća <code>f_even(x²)</code>, druga vraća <code>f_odd(x²)</code>. Onda uporedi rezultat sa vrednošću koju je prover commitovao u sledećem sloju, i ponovi to sve do poslednjeg sloja.</p>
+
+  <div class="widget" id="query">
+    <div class="controls">
+      <label>pozicija upita (0 do 7) <input id="qi" type="number" value="2" min="0" max="7"></label>
+    </div>
+    <div class="result" id="q-steps" style="font-size:15px"></div>
+  </div>
+
+  <p>Ako prover pošteno preklopi pokvarenu reč, provere upita prolaze, ali poslednji sloj nije konstanta. Ako zameni neki srednji sloj čistim polinomom da bi popravio poslednji sloj, taj sloj se više ne slaže sa preklapanjem sloja iznad, i svaki upit koji pogodi neslaganje biva odbijen. Svaki upit hvata reč koja je daleko od svih polinoma niskog stepena sa dobrom verovatnoćom, pa je par desetina upita dovoljno.</p>
+  <div class="callout">FRI dokazuje da je reč <strong>blizu</strong> polinoma niskog stepena. Ne kaže ništa o tome da li taj polinom poštuje pravila programa, i nikad ne gleda tačku <code>ωx</code> sledećeg reda. Obe činjenice su bitne u lekcijama 6 i 7.</div>
+
+  <h2>Iste ideje u stark-prover-u</h2>
+  <p>Preklapanje je jedna linija (<code>crates/core/src/experimental.rs</code>). <code>a</code> i <code>b</code> su <code>f(x)</code> i <code>f(−x)</code>, a množenje sa <code>(p+1)/2</code> je deljenje sa 2:</p>
+  <pre>fn fold(a: E, b: E, beta_over_x: E) -> E {
+    (a + b + (a - b) * beta_over_x) * F::new(crate::MODULUS.div_ceil(2))
+}</pre>
+  <p>Svaki krug kvadrira domen, <code>d = d.square()?</code>, dok ne bude veći od <code>final_size</code>. Prover onda pošalje koeficijente poslednjeg polinoma, a verifikator u završnoj proveri proverava svaki upit prema njima.</p>
+
+  <h2>Proveri se</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="3">
+      <p>1. Preklopi <code>f(x) = 1 + 2x + 3x² + 4x³</code> sa <code>β = 1</code>. Rezultat je <code>g(y) = ? + ?·y</code>. Koliki je slobodni član?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="7">
+      <p>2. A koeficijent uz <code>y</code>?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="3">
+      <p>3. Domen od 64 tačke se preklapa dok ne ostane 8 tačaka. Koliko je to preklapanja?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p><em>Ovde ide tvoj rezime: šta jedno preklapanje radi sa stepenom i sa domenom, i šta FRI dokazuje a šta ne?</em></p>
+
+  <nav class="pager">
+    <a href="04-merkle-fiat-shamir.html">← Merkle stabla i Fiat–Shamir</a>
+    <a href="06-constraints-quotients.html">Dalje: Ograničenja i količnici →</a>
+  </nav>
+</main>
+
+<script type="module">
+import { mod, add, sub, mul, inverse, pow, evaluate } from "../../assets/field.js";
+import { setupExercises, table } from "../../assets/lesson.js";
+
+const P = 17, G = 6, F = [6, 6, 4, 2];   // f(x) = 6 + 6x + 4x² + 2x³, the trace polynomial of Lesson 2
+const HALF = inverse(2, P);
+const domain = (size, gen) => Array.from({ length: size }, (_, k) => pow(gen, k, P));
+const D0 = domain(16, G), D1 = domain(8, mul(G, G, P)), D2 = domain(4, pow(G, 4, P));
+const honest = () => D0.map(x => evaluate(F, x, P));
+let word = honest();
+
+// Fold a layer: index k pairs with k + size/2, because g^(k + size/2) = −g^k.
+function foldLayer(values, dom, beta) {
+  const h = values.length / 2;
+  return Array.from({ length: h }, (_, k) => {
+    const a = values[k], b = values[k + h], x = dom[k];
+    const even = mul(add(a, b, P), HALF, P);
+    const odd = mul(sub(a, b, P), mul(HALF, inverse(x, P), P), P);
+    return add(even, mul(beta, odd, P), P);
+  });
+}
+
+function layers() {
+  const b1 = mod(+document.getElementById("b1").value || 0, P);
+  const b2 = mod(+document.getElementById("b2").value || 0, P);
+  const L1 = foldLayer(word, D0, b1), L2 = foldLayer(L1, D1, b2);
+  return { b1, b2, L1, L2 };
+}
+
+function layer(box, title, note, xs, vals, onCell) {
+  const h = Object.assign(document.createElement("div"), { className: "layer-title" });
+  h.innerHTML = `${title} <small>${note}</small>`;
+  const wrap = Object.assign(document.createElement("div"), { className: "table-wrap" });
+  const t = Object.assign(document.createElement("table"), { className: "grid" });
+  wrap.append(t);
+  box.append(h, wrap);
+  table(t, { label: "x", columns: xs }, [{ label: "vrednost", cell: (td, k) => { td.textContent = vals[k]; if (onCell) onCell(td, k); } }]);
+}
+
+function draw() {
+  const { L1, L2 } = layers();
+  const box = document.getElementById("layers");
+  box.replaceChildren();
+  const truth = honest();
+  layer(box, "Sloj 0", "16 tačaka · stepen manji od 4", D0, word, (td, k) => {
+    td.className = word[k] !== truth[k] ? "changed click" : "click";
+    td.onclick = () => { word[k] = mod(word[k] + 1, P); draw(); };
+  });
+  layer(box, "Sloj 1", "8 tačaka · stepen manji od 2 · preklopljeno sa β₁", D1, L1);
+  layer(box, "Sloj 2", "4 tačke · konstanta ako je reč bila polinom · preklopljeno sa β₂", D2, L2, td => { td.className = "dom"; });
+  const constant = L2.every(v => v === L2[0]);
+  document.getElementById("final").innerHTML = constant
+    ? `Poslednji sloj: svaka vrednost je <strong style="color:#15803d">${L2[0]}</strong>. Konstanta, pa završna provera prolazi.`
+    : `Poslednji sloj: <strong style="color:#b91c1c">nije konstanta</strong> (${L2.join(", ")}). Završna provera pada.`;
+  drawQuery();
+}
+
+function drawQuery() {
+  const { b1, b2, L1, L2 } = layers();
+  const i = Math.max(0, Math.min(7, +document.getElementById("qi").value || 0));
+  const x = D0[i], a = word[i], b = word[i + 8];
+  const g1 = foldLayer([a, b], [x], b1)[0];
+  const j = i % 4, y = D1[j];
+  const c = L1[j], d = L1[j + 4];
+  const g2 = foldLayer([c, d], [y], b2)[0];
+  const ok1 = g1 === L1[i], ok2 = g2 === L2[j];
+  const mark = ok => ok ? '<span style="color:#15803d">✓</span>' : '<span style="color:#b91c1c">✗</span>';
+  document.getElementById("q-steps").innerHTML =
+    `Sloj 0: otvori f(${x}) = ${a} i f(−${x}) = f(${D0[i + 8]}) = ${b}.<br>` +
+    `Izračunaj g(${x}²) = g(${D1[i]}) = ${g1}. Commitovana vrednost u sloju 1: ${L1[i]} ${mark(ok1)}<br>` +
+    `Sloj 1: otvori g(${y}) = ${c} i g(−${y}) = g(${D1[j + 4]}) = ${d}.<br>` +
+    `Izračunaj sledeće preklapanje u ${D2[j]}: ${g2}. Vrednost u poslednjem sloju: ${L2[j]} ${mark(ok2)}`;
+}
+
+["b1", "b2"].forEach(id => document.getElementById(id).addEventListener("input", draw));
+document.getElementById("qi").addEventListener("input", drawQuery);
+document.getElementById("reset").onclick = () => { word = honest(); draw(); };
+draw();
+setupExercises();
+</script>
+</body>
+</html>

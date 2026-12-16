@@ -5,7 +5,8 @@ export function setupExercises() {
     const input = ex.querySelector("input"), fb = ex.querySelector(".feedback");
     const check = () => {
       const ok = input.value.trim() !== "" && +input.value === +ex.dataset.answer;
-      fb.textContent = ok ? "Correct" : "Not yet. Try again";
+      const sr = document.documentElement.lang === "sr";
+      fb.textContent = ok ? (sr ? "Tačno" : "Correct") : (sr ? "Ne još. Pokušaj ponovo" : "Not yet. Try again");
       fb.className = "feedback " + (ok ? "ok" : "no");
     };
     ex.querySelector("button").onclick = check;

@@ -1,0 +1,94 @@
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right">@@PROGRESS@@<a class="lang" href="@@EN@@">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 3</div>
+  <h1>Reed–Solomon kodovi</h1>
+  <p class="lede">Blowup, rate, i šta znači "blizu polinoma".</p>
+
+  <h2>Problem sa četiri vrednosti</h2>
+  <p>U lekciji 2 varalica je promenio jednu vrednost trace-a, a njegov polinom se i dalje poklapao sa poštenim u tri od četiri reda. Da verifikator može da gleda samo redove, promašio bi promenu tri puta od četiri.</p>
+  <p>Rešenje je da se <strong>trace raširi</strong>. Prover izračuna polinom trace-a na domenu koji je nekoliko puta veći od trace-a, i commituje sve te vrednosti. Faktor je <strong>blowup</strong> <code>b</code>, a rezultat se zove <strong>low-degree extension</strong> (proširenje niskog stepena).</p>
+
+  <h2>Širenje trace-a</h2>
+  <p>Zadržavamo <code>p = 17</code> i trace <code>1, 1, 2, 3</code> iz lekcije 2, i uzimamo blowup <code>b = 4</code>. Veliki domen ima <code>4 · 4 = 16</code> tačaka: stepene od <code>g = 6</code>, koji ima red 16 po modulu 17. Svaki četvrti stepen od <code>g</code> je stepen od <code>ω = 6⁴ mod 17 = 4</code>, pa četiri reda trace-a iz lekcije 2 sede unutar velikog domena.</p>
+
+  <div class="widget" id="lde">
+    <div class="controls">
+      <label>pošten trace</label>
+      <input data-t="0" type="number" value="1"><input data-t="1" type="number" value="1">
+      <input data-t="2" type="number" value="2"><input data-t="3" type="number" value="3">
+    </div>
+    <div class="controls">
+      <label>trace varalice</label>
+      <input data-c="0" type="number" value="1"><input data-c="1" type="number" value="1">
+      <input data-c="2" type="number" value="2"><input data-c="3" type="number" value="4">
+    </div>
+    <div class="legend"><span><i class="k-dom"></i>redovi trace-a</span><span><i class="k-changed"></i>vrednost varalice se razlikuje od poštene</span></div>
+    <div class="table-wrap"><table class="grid" id="l-table"></table></div>
+    <div class="result" id="l-result"></div>
+    <div class="note">Plave kolone su četiri reda trace-a. Ostalih dvanaest postoje samo zato što je trace polinom.</div>
+  </div>
+
+  <p>Jedan promenjen red postao je razlika na <strong>13 od 16</strong> pozicija. To nije slučajnost: dva različita polinoma stepena manjeg od 4 poklapaju se u najviše 3 tačke, pa moraju da se razlikuju u bar <code>16 − 3 = 13</code>. Mala laž u trace-u postaje velika razlika u proširenju, laka za otkrivanje.</p>
+
+  <h2>Kodne reči, rate i rastojanje</h2>
+  <p>Lista od 16 vrednosti je <strong>kodna reč</strong> <strong>Reed–Solomon koda</strong>: vrednosti polinoma stepena manjeg od <code>n</code> na domenu veličine <code>n · b</code>. Dva broja opisuju kod:</p>
+  <ul>
+    <li><strong>Rate</strong> <code>ρ = 1/b</code>: udeo kodne reči koji je prava informacija. Ovde je <code>ρ = 4/16 = 1/4</code>.</li>
+    <li><strong>Rastojanje</strong>: bilo koje dve različite kodne reči razlikuju se u bar <code>n·b − n + 1</code> pozicija, što je udeo od oko <code>1 − ρ</code>.</li>
+  </ul>
+  <p>Veći blowup znači veće rastojanje, pa se laži lakše hvataju, ali i veći domen koji prover mora da izračuna i commituje. U stark-prover-u je podrazumevano <code>blowup: 4</code> (<code>crates/core/src/config.rs</code>).</p>
+
+  <h2>"Blizu polinoma"</h2>
+  <p>Verifikator nikad ne vidi celu kodnu reč, samo par pozicija. Zato ne može da pita "da li je ovo tačno polinom?". Može samo da pita "da li je ova reč <strong>blizu</strong> nekog polinoma?", odnosno da li se sa nekim poklapa svuda osim u malom udelu <code>δ</code> pozicija.</p>
+  <p>Ispod klikni na bilo koju ćeliju reči da je promeniš. Widget pretražuje sve polinome stepena manjeg od 4 i nalazi onaj koji je najbliži tvojoj reči.</p>
+
+  <div class="widget" id="near">
+    <div class="controls">
+      <button class="ghost" id="n-reset">Vrati na poštenu kodnu reč</button>
+    </div>
+    <div class="legend"><span><i class="k-changed"></i>ćelije koje si promenio (klikni bilo koju ćeliju u redu "reč")</span><span><span style="color:var(--bad);font:700 13px var(--mono)">7</span> gde se najbliži polinom ne slaže sa reči</span></div>
+    <div class="table-wrap"><table class="grid" id="n-table"></table></div>
+    <div class="legend" style="margin-top:14px">
+      <span><i style="background:#15803d;border-radius:50%"></i>najbliži polinom</span>
+      <span><i style="background:#1d4ed8;border-radius:50%"></i>vrednost reči na tom polinomu</span>
+      <span><i style="background:#fff;border:2px solid #b91c1c;border-radius:50%"></i>vrednost reči van njega</span>
+    </div>
+    <svg class="plot" id="n-dots" style="max-width:520px;margin:0 auto"></svg>
+    <div class="result" id="n-result"></div>
+  </div>
+
+  <p>Dok promeniš najviše 6 ćelija, najbliži polinom je i dalje pošten, i on je jedini polinom tako blizu. Šest je <strong>radijus jedinstvenog dekodiranja</strong>: do udela <code>δ = (1 − ρ)/2 = 3/8</code> od 16 pozicija može da postoji samo jedan polinom u blizini. Promeni više, i neki drugi polinom može da postane jednako blizu, ili bliži.</p>
+  <div class="callout">Svaki argument o bezbednosti STARK-a oslanja se na ovu sliku. Lekcija 5 pokazuje kako FRI proverava da je reč blizu polinoma niskog stepena sa samo nekoliko upita. Lekcija 7 pokazuje šta pođe naopako kad se "blizu" pomeša sa "jednako".</div>
+
+  <h2>Proveri se</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="16">
+      <p>1. Trace ima <code>n = 4</code> reda i blowup <code>b = 4</code>. Koliko tačaka ima prošireni domen?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="13">
+      <p>2. Dva različita polinoma stepena manjeg od 4 izračunata su u tim tačkama. U najmanje koliko vrednosti se razlikuju?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="6">
+      <p>3. Sa <code>ρ = 1/4</code>, radijus jedinstvenog dekodiranja je <code>(1 − ρ)/2</code> pozicija. Koliko je to od 16 pozicija?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="16">
+      <p>4. Isti trace sa blowup-om <code>b = 16</code>: rate je <code>1/?</code></p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p><em>Ovde ide tvoj rezime: zašto STARK širi trace na veći domen, i šta znači "blizu polinoma"?</em></p>
+
+  <nav class="pager">
+    <a href="02-polynomials.html">← Polinomi</a>
+    <a href="04-merkle-fiat-shamir.html">Dalje: Merkle stabla i Fiat–Shamir →</a>
+  </nav>
+</main>

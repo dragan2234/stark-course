@@ -1,0 +1,84 @@
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right">@@PROGRESS@@<a class="lang" href="@@EN@@">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 5</div>
+  <h1>FRI</h1>
+  <p class="lede">Preklapanje polinoma na pola, dok ne postane dovoljno mali da se proveri direktno.</p>
+
+  <h2>Pitanje na koje FRI odgovara</h2>
+  <p>Prover je commitovao reč vrednosti (lekcija 4) i tvrdi da je to kodna reč: vrednosti nekog polinoma niskog stepena (lekcija 3). Verifikator ne može da pročita celu reč. <strong>FRI</strong> (Fast Reed–Solomon Interactive Oracle Proof of Proximity) mu omogućava da proveri da je reč <em>blizu</em> polinoma niskog stepena, čitajući samo par pozicija.</p>
+
+  <h2>Deljenje polinoma na dva dela</h2>
+  <p>Svaki polinom može da se podeli na parne i neparne stepene:</p>
+  <pre>f(x) = 6 + 6x + 4x² + 2x³
+     = (6 + 4x²) + x·(6 + 2x²)
+     = f_even(x²) + x · f_odd(x²)      gde je  f_even(y) = 6 + 4y,  f_odd(y) = 6 + 2y</pre>
+  <p>Verifikator pošalje nasumičan broj <code>β</code>, a prover <strong>preklopi</strong> dve polovine u jednu:</p>
+  <pre>g(y) = f_even(y) + β · f_odd(y)</pre>
+  <p>Novi polinom <code>g</code> ima <strong>upola manji stepen</strong>, i živi na <strong>upola manjem domenu</strong>: <code>x</code> i <code>−x</code> imaju isti kvadrat, pa 16 tačaka postaje 8. Preklapaj iznova i iznova, i polinom se smanji do konstante koju verifikator može direktno da proveri.</p>
+
+  <h2>Preklopi sam</h2>
+  <p>Ispod je polinom iz lekcije 2 na domenu od 16 tačaka iz lekcije 3. Izaberi dva broja za preklapanje. Klikni ćeliju prvog sloja da pokvariš reč, tako da više nije polinom.</p>
+
+  <div class="widget" id="fri">
+    <div class="controls">
+      <label>β₁ <input id="b1" type="number" value="3"></label>
+      <label>β₂ <input id="b2" type="number" value="5"></label>
+      <button class="ghost" id="reset">Vrati reč</button>
+    </div>
+    <div class="legend"><span><i class="k-changed"></i>pokvarena vrednost (klikni bilo koju vrednost u sloju 0)</span><span><i class="k-dom"></i>poslednji sloj, proverava se direktno</span></div>
+    <div id="layers"></div>
+    <div class="result" id="final"></div>
+  </div>
+
+  <p>Poštena reč se preklopi do poslednjeg sloja u kome su sve vrednosti iste: konstanta, stepen 0. Pokvari makar jednu ćeliju i poslednji sloj više nije konstanta, pa verifikatorova <strong>završna provera</strong> pada, osim ako prover ne slaže i u srednjim slojevima, a provere upita ispod su tu da to uhvate.</p>
+
+  <h2>Šta verifikator zaista proverava</h2>
+  <p>Verifikator čita samo par pozicija. Za upit u tački <code>x</code> otvori <code>f(x)</code> i <code>f(−x)</code> i sam izračuna preklopljenu vrednost:</p>
+  <pre>g(x²) = (f(x) + f(−x))/2  +  β · (f(x) − f(−x))/(2x)</pre>
+  <p>Prva polovina vraća <code>f_even(x²)</code>, druga vraća <code>f_odd(x²)</code>. Onda uporedi rezultat sa vrednošću koju je prover commitovao u sledećem sloju, i ponovi to sve do poslednjeg sloja.</p>
+
+  <div class="widget" id="query">
+    <div class="controls">
+      <label>pozicija upita (0 do 7) <input id="qi" type="number" value="2" min="0" max="7"></label>
+    </div>
+    <div class="result" id="q-steps" style="font-size:15px"></div>
+  </div>
+
+  <p>Ako prover pošteno preklopi pokvarenu reč, provere upita prolaze, ali poslednji sloj nije konstanta. Ako zameni neki srednji sloj čistim polinomom da bi popravio poslednji sloj, taj sloj se više ne slaže sa preklapanjem sloja iznad, i svaki upit koji pogodi neslaganje biva odbijen. Svaki upit hvata reč koja je daleko od svih polinoma niskog stepena sa dobrom verovatnoćom, pa je par desetina upita dovoljno.</p>
+  <div class="callout">FRI dokazuje da je reč <strong>blizu</strong> polinoma niskog stepena. Ne kaže ništa o tome da li taj polinom poštuje pravila programa, i nikad ne gleda tačku <code>ωx</code> sledećeg reda. Obe činjenice su bitne u lekcijama 6 i 7.</div>
+
+  <h2>Iste ideje u stark-prover-u</h2>
+  <p>Preklapanje je jedna linija (<code>crates/core/src/experimental.rs</code>). <code>a</code> i <code>b</code> su <code>f(x)</code> i <code>f(−x)</code>, a množenje sa <code>(p+1)/2</code> je deljenje sa 2:</p>
+  <pre>fn fold(a: E, b: E, beta_over_x: E) -> E {
+    (a + b + (a - b) * beta_over_x) * F::new(crate::MODULUS.div_ceil(2))
+}</pre>
+  <p>Svaki krug kvadrira domen, <code>d = d.square()?</code>, dok ne bude veći od <code>final_size</code>. Prover onda pošalje koeficijente poslednjeg polinoma, a verifikator u završnoj proveri proverava svaki upit prema njima.</p>
+
+  <h2>Proveri se</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="3">
+      <p>1. Preklopi <code>f(x) = 1 + 2x + 3x² + 4x³</code> sa <code>β = 1</code>. Rezultat je <code>g(y) = ? + ?·y</code>. Koliki je slobodni član?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="7">
+      <p>2. A koeficijent uz <code>y</code>?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="3">
+      <p>3. Domen od 64 tačke se preklapa dok ne ostane 8 tačaka. Koliko je to preklapanja?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p><em>Ovde ide tvoj rezime: šta jedno preklapanje radi sa stepenom i sa domenom, i šta FRI dokazuje a šta ne?</em></p>
+
+  <nav class="pager">
+    <a href="04-merkle-fiat-shamir.html">← Merkle stabla i Fiat–Shamir</a>
+    <a href="06-constraints-quotients.html">Dalje: Ograničenja i količnici →</a>
+  </nav>
+</main>

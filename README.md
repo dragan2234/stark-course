@@ -16,6 +16,14 @@ An interactive course on how STARK proofs work, built one idea at a time. Every 
 
 The lessons were drafted with AI assistance. Each ends with a summary that Dragan writes in his own words once he can explain the lesson without help.
 
+## Serbian version
+
+Every page has a Serbian twin under `sr/`, reached with the EN · SR switch in the header. The Serbian pages are generated: each one takes `<head>` and the widget scripts from the English page, the translated text from `i18n/sr/`, and swaps the widget messages listed in `tools/build_sr.py`. After changing a page, edit its Serbian text in `i18n/sr/` and run
+
+```sh
+python3 tools/build_sr.py
+```
+
 ## Running it
 
 The site is plain HTML, CSS and JavaScript with no build step. The widgets use ES modules, so serve the folder rather than opening the files directly:

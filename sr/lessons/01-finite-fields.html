@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1. Konačna polja · STARK od nule</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right"><span class="progress" title="Lekcija 1 od 7"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i>&nbsp; Lekcija 1 od 7</span><a class="lang" href="../../lessons/01-finite-fields.html">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 1</div>
+  <h1>Konačna polja</h1>
+  <p class="lede">Aritmetika na satu, i zašto veličina sata mora da bude prost broj.</p>
+
+  <h2>Zašto ne obični brojevi?</h2>
+  <p>STARK pretvara izračunavanje u polinome i proverava ih u nasumičnim tačkama. Sa običnim brojevima to se brzo raspadne. Vrednosti rastu bez granice, a deljenje daje razlomke koje računar mora da zaokruži, pa tačna provera postaje nemoguća.</p>
+  <p>Zato STARK svu aritmetiku radi u <strong>konačnom polju</strong>: brojevima <code>0, 1, …, p−1</code> za neki prost broj <code>p</code>. Svaki rezultat se svodi <em>po modulu p</em>: kad pređeš <code>p</code>, vraćaš se na početak, kao kazaljka na satu.</p>
+
+  <h2>Aritmetika na satu</h2>
+  <p>Izaberi veličinu polja i dva broja. Sabiranje ide napred oko sata, oduzimanje unazad, a množenje je ponovljeno sabiranje.</p>
+
+  <div class="widget" id="clock-widget">
+    <div class="controls">
+      <label>p <select id="c-p"></select></label>
+      <label>a <input id="c-a" type="number" value="5"></label>
+      <select id="c-op">
+        <option value="add">+</option>
+        <option value="sub">−</option>
+        <option value="mul">·</option>
+      </select>
+      <label>b <input id="c-b" type="number" value="4"></label>
+    </div>
+    <div class="clock-wrap">
+      <svg class="clock" id="c-svg" viewBox="0 0 260 260" role="img" aria-label="Sat sa elementima polja"></svg>
+      <div>
+        <div class="result" id="c-result"></div>
+        <div class="note" id="c-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <p>Probaj <code>5 + 4</code> sa <code>p = 7</code>. Završiš na <code>2</code>, jer je <code>9 = 7 + 2</code>. Ni oduzimanje nikad ne ide u minus: <code>2 − 5</code> završava na <code>4</code>.</p>
+
+  <h2>Deljenje, i zašto p mora da bude prost</h2>
+  <p>Deliti sa <code>a</code> znači pomnožiti brojem <code>x</code> za koji važi <code>a · x = 1</code>. Taj broj je <strong>inverz</strong> od <code>a</code>, piše se <code>a⁻¹</code> ili <code>1/a</code>. U polju nema razlomaka: <code>1/2</code> je samo još jedan broj na satu.</p>
+  <p>Tabela ispod množi svaki par brojeva različitih od nule. Istaknuta <code>1</code> označava par koji su jedan drugom inverzi. Klikni na red da izabereš <code>a</code>.</p>
+
+  <div class="widget" id="table-widget">
+    <div class="controls">
+      <label>veličina <select id="t-p"></select></label>
+      <span id="t-status" class="note" style="margin:0"></span>
+    </div>
+    <div class="legend"><span><i class="k-changed"></i>a · x = 1: x je inverz od a</span><span><i class="k-dom"></i>red koji si izabrao</span></div>
+    <div class="table-wrap"><table class="grid" id="t-grid"></table></div>
+    <div class="result" id="t-result"></div>
+  </div>
+
+  <p>Kad je veličina prost broj, svaki red ima tačno jednu <code>1</code>: svakim brojem osim nule može da se deli. Sad prebaci veličinu na <code>8</code>. Red <code>2</code> nema nijednu <code>1</code>: <code>2 · x</code> je uvek paran, pa nikad ne može da padne na <code>1</code>. Bez deljenja nema interpolacije ni polinoma, i ceo sistem dokaza se raspada. Zato je <code>p</code> uvek prost.</p>
+
+  <h2>Polje u pravom proveru</h2>
+  <p><a href="https://github.com/dragan2234/stark-prover">stark-prover</a> koristi polje <strong>BabyBear</strong>, sa</p>
+  <pre>p = 2.013.265.921 = 15 · 2²⁷ + 1</pre>
+  <p>To je isti sat, samo sa dve milijarde pozicija. Pravljenje elementa je tačno ono svođenje iz widgeta gore (<code>crates/field/src/field.rs</code>):</p>
+  <pre>pub fn new(value: u32) -> Self {
+    Self(value % MODULUS)
+}</pre>
+  <p>Pretraga tabele od dve milijarde redova za inverz bila bi previše spora, pa prover koristi prečicu iz male Fermaove teoreme: u polju proste veličine važi <code>a⁻¹ = a^(p−2)</code>.</p>
+  <pre>pub fn inverse(self) -> Option&lt;Self&gt; {
+    if self.0 == 0 {
+        return None;   // nula nema inverz
+    }
+    ...
+    Some(self.pow(MODULUS - 2))
+}</pre>
+  <div class="callout">Zašto baš <code>15 · 2²⁷ + 1</code>, a ne neki drugi prost broj? Zato što je <code>p − 1</code> deljivo velikim stepenom dvojke, pa polje ima posebne elemente koji STARK-u trebaju za brzu aritmetiku polinoma. O tome je sledeća lekcija.</div>
+
+  <h2>Proveri se</h2>
+  <div class="widget" id="exercises">
+    <div class="exercise" data-answer="5">
+      <p>1. U polju sa <code>p = 7</code>, koliko je <code>6 + 6</code>?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="4">
+      <p>2. Sa <code>p = 7</code>, koliko je <code>1/2</code>? (Koji broj pomnožen sa 2 daje 1?)</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="4">
+      <p>3. Proveri prečicu iz provera ručno: sa <code>p = 7</code>, izračunaj <code>2^(p−2) = 2⁵</code> po modulu 7. Da li dobijaš isti odgovor kao u pitanju 2?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="3">
+      <p>4. Kad je veličina 8, koji od brojeva <code>3</code> i <code>4</code> ima inverz? Upiši onaj koji ima.</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p>Konačno polje je skup brojeva od <code>0</code> do <code>p−1</code>, gde je <code>p</code> prost, u kome se sabira, oduzima, množi i deli po modulu <code>p</code>. STARK ga koristi jer je svaki rezultat tačan i iste veličine, i jer svaki broj osim nule ima inverz, a to je ono zbog čega polinomi rade.</p>
+
+  <nav class="pager">
+    <a href="../index.html">← Sve lekcije</a>
+    <a href="02-polynomials.html">Dalje: Polinomi →</a>
+  </nav>
+</main>
+
+<script type="module">
+import { mod, add, sub, mul, inverse, isPrime } from "../../assets/field.js";
+
+// ---------- Clock widget ----------
+const PRIMES = [5, 7, 11, 13, 17];
+const cp = document.getElementById("c-p");
+PRIMES.forEach(p => cp.add(new Option(p, p, false, p === 7)));
+const ca = document.getElementById("c-a"), cb = document.getElementById("c-b");
+const cop = document.getElementById("c-op"), svg = document.getElementById("c-svg");
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function drawClock() {
+  const p = +cp.value;
+  const a = mod(+ca.value || 0, p), b = mod(+cb.value || 0, p);
+  const op = cop.value;
+  const r = op === "add" ? add(a, b, p) : op === "sub" ? sub(a, b, p) : mul(a, b, p);
+  const raw = op === "add" ? (+ca.value || 0) + (+cb.value || 0)
+            : op === "sub" ? (+ca.value || 0) - (+cb.value || 0)
+            : (+ca.value || 0) * (+cb.value || 0);
+
+  svg.replaceChildren();
+  const cx = 130, cy = 130, R = 100;
+  svg.append(el("circle", { cx, cy, r: R, fill: "none", stroke: "#e3dfd6", "stroke-width": 2 }));
+  const pos = k => {
+    const t = (k / p) * 2 * Math.PI - Math.PI / 2;
+    return [cx + R * Math.cos(t), cy + R * Math.sin(t)];
+  };
+  for (let k = 0; k < p; k++) {
+    const [x, y] = pos(k);
+    const isR = k === r, isA = k === a;
+    const fill = isR ? "#c2410c" : isA ? "#1d4ed8" : "#fff";
+    const stroke = isR ? "#c2410c" : isA ? "#1d4ed8" : "#cfc9bd";
+    svg.append(el("circle", { cx: x, cy: y, r: 15, fill, stroke, "stroke-width": 2 }));
+    svg.append(el("text", { x, y: y + 4.5, "text-anchor": "middle", fill: isR || isA ? "#fff" : "#1d1b18" }, k));
+  }
+  svg.append(el("text", { x: cx, y: cy + 5, "text-anchor": "middle", fill: "#6b665e" }, `mod ${p}`));
+
+  const sym = { add: "+", sub: "−", mul: "·" }[op];
+  document.getElementById("c-result").innerHTML =
+    `${a} ${sym} ${b} = <strong style="color:#c2410c">${r}</strong> <span style="color:#6b665e">(mod ${p})</span>`;
+  const wraps = Math.floor(raw / p);
+  document.getElementById("c-note").textContent =
+    raw === r ? "Nije bilo vraćanja na početak."
+    : raw < 0 ? `Obična aritmetika daje ${raw}. Dodavanjem ${p} dok ne uđe u opseg dobija se ${r}.`
+    : `Obična aritmetika daje ${raw} = ${wraps}·${p} + ${r}, pa kazaljka obiđe krug ${wraps} put${wraps === 1 ? "" : "a"}.`;
+}
+[cp, ca, cb, cop].forEach(x => x.addEventListener("input", drawClock));
+drawClock();
+
+// ---------- Inverse table ----------
+const tp = document.getElementById("t-p");
+[5, 7, 8, 11].forEach(p => tp.add(new Option(p === 8 ? "8 (nije prost)" : p, p, false, p === 7)));
+let picked = 2;
+
+function drawTable() {
+  const p = +tp.value;
+  if (picked >= p) picked = 2;
+  const grid = document.getElementById("t-grid");
+  grid.replaceChildren();
+  const head = grid.insertRow();
+  head.append(Object.assign(document.createElement("th"), { textContent: "·" }));
+  for (let x = 1; x < p; x++) head.append(Object.assign(document.createElement("th"), { textContent: x }));
+  for (let a = 1; a < p; a++) {
+    const row = grid.insertRow();
+    if (a === picked) row.className = "picked";
+    row.style.cursor = "pointer";
+    row.onclick = () => { picked = a; drawTable(); };
+    row.append(Object.assign(document.createElement("th"), { textContent: a }));
+    for (let x = 1; x < p; x++) {
+      const v = mul(a, x, p);
+      const td = row.insertCell();
+      td.textContent = v;
+      if (v === 1) td.className = "one";
+      else if (v === 0) td.className = "zero";
+    }
+  }
+  const inv = inverse(picked, p);
+  document.getElementById("t-status").textContent = isPrime(p)
+    ? `${p} je prost: svaki red ima tačno jednu 1.`
+    : `${p} nije prost: neki redovi nikad ne dođu do 1.`;
+  document.getElementById("t-result").innerHTML = inv === null
+    ? `${picked} nema <strong style="color:#b91c1c">inverz</strong> po modulu ${p}.`
+    : `1/${picked} = <strong style="color:#c2410c">${inv}</strong> po modulu ${p}, jer je ${picked} · ${inv} = ${picked * inv} = ${mod(picked * inv, p) === 1 ? Math.floor(picked * inv / p) + "·" + p + " + 1" : ""}.`;
+}
+tp.addEventListener("input", drawTable);
+drawTable();
+
+// ---------- Exercises ----------
+document.querySelectorAll(".exercise").forEach(ex => {
+  const input = ex.querySelector("input"), fb = ex.querySelector(".feedback");
+  const check = () => {
+    const ok = input.value.trim() !== "" && +input.value === +ex.dataset.answer;
+    fb.textContent = ok ? "Tačno" : "Ne još. Pokušaj ponovo";
+    fb.className = "feedback " + (ok ? "ok" : "no");
+  };
+  ex.querySelector("button").onclick = check;
+  input.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+});
+</script>
+</body>
+</html>

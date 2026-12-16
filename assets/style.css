@@ -181,3 +181,16 @@ svg.plot .lbl { font: 600 13px var(--sans); }
 @media (max-width: 680px) { .plot-pair { grid-template-columns: 1fr; } }
 .plot-caption { font: 13px var(--sans); color: var(--muted); text-align: center; margin-top: 4px; }
 .legend .k-line { width: 18px; height: 3px; border-radius: 2px; border: 0; }
+
+.lang { font: 600 12px var(--sans); letter-spacing: .04em; border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; color: var(--ink) !important; background: #fff; white-space: nowrap; }
+.lang:hover { border-color: var(--ink); }
+.lang b { color: var(--accent); }
+header.top .right { display: flex; gap: 14px; align-items: center; }
+header.top > a, header.top > span:first-child { white-space: nowrap; }
+@media (max-width: 560px) {
+  header.top { margin-bottom: 32px; }
+  header.top .right { gap: 10px; }
+  header.top .progress { font-size: 0; gap: 4px; }   /* keep the bar, drop "Lesson n of 7" */
+  header.top .progress i { width: 12px; }
+  header.top .right > a:not(.lang) { display: none; } /* the GitHub link on the home page */
+}

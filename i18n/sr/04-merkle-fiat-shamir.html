@@ -1,0 +1,74 @@
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right">@@PROGRESS@@<a class="lang" href="@@EN@@">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 4</div>
+  <h1>Merkle stabla i Fiat–Shamir</h1>
+  <p class="lede">Kako se podaci zaključavaju, i odakle dolazi slučajnost verifikatora.</p>
+
+  <h2>Commitment bez slanja svega</h2>
+  <p>Posle lekcije 3, prover drži kodnu reč sa hiljadama vrednosti. Verifikator hoće da pogleda samo par njih, ali mora da bude siguran da prover ne može da promeni ostale pošto vidi koje su izabrane. Prover mora da se <strong>obaveže</strong> (commit): prvo zaključa celu kodnu reč, pa tek onda otvara pojedinačne pozicije na zahtev.</p>
+  <p><strong>Merkle stablo</strong> to radi pomoću heš funkcije. Heširaj svaku vrednost i dobiješ listove. Heširaj listove u parovima, pa parove tih heševa, dok ne ostane jedan heš: <strong>koren</strong> (root). Koren je commitment. Dugačak je svega nekoliko bajtova, a zavisi od svake vrednosti.</p>
+
+  <h2>Stablo koje možeš da pipaš</h2>
+  <p>Promeni bilo koju vrednost lista i gledaj kako se promena penje do korena. Klikni na list da ga otvoriš: verifikator dobija vrednost i <span style="color:var(--accent);font-weight:600">susedne heševe</span> na putu naviše, ponovo izračuna <span style="color:var(--blue);font-weight:600">putanju</span> i uporedi rezultat sa korenom koji već ima.</p>
+
+  <div class="widget">
+    <div class="tree" id="tree"></div>
+    <div class="result" id="t-result"></div>
+    <div class="note">Heševi su SHA-256, skraćeni na 8 heksadecimalnih cifara radi prikaza. stark-prover koristi BLAKE3, ali stablo radi isto.</div>
+  </div>
+
+  <p>Da otvori jedan od 8 listova, prover šalje 3 susedna heša, po jedan za svaki nivo. Od milion listova šalje samo 20. Lažno otvaranje bi značilo naći drugu vrednost koja se heširanjem penje do istog korena, odnosno koliziju heša, a smatra se da je to neizvodljivo.</p>
+
+  <h2>Odakle dolazi slučajnost?</h2>
+  <p>U interaktivnoj verziji protokola, verifikator šalje nasumične izazove: tačku <code>z</code>, brojeve za preklapanje iz lekcije 5, pozicije upita. Ali dokaz treba da bude jedan fajl koji svako može kasnije da proveri, bez živog verifikatora.</p>
+  <p><strong>Fiat–Shamir transformacija</strong> menja novčiće verifikatora hešom svega što je prover do tada commitovao. Izazov je <code>hash(root, …)</code>. Prover može i sam da ga izračuna, ali tek <em>posle</em> commitmenta, a svaka promena commitmenta menja izazov.</p>
+
+  <div class="widget">
+    <div class="controls">
+      <button id="f-cheat">Pokušaj da varaš na upitanom listu</button>
+      <button class="ghost" id="f-reset">Vrati</button>
+    </div>
+    <div class="result" id="f-result"></div>
+    <div class="note" id="f-note">Pozicija upita je prvi bajt korena po modulu 8.</div>
+  </div>
+
+  <p>Varalica hoće da upitani list ima vrednost koju on izabere. Ali promena tog lista menja koren, a to pomera upit negde drugde. Jurnjava za njim je krug koji ne može da dobije, osim da pokušava ponovo i ponovo dok ne bude imao sreće. Zato je broj upita bitan.</p>
+  <div class="callout">Redosled je sve: <strong>prvo commitment, pa onda izazov</strong>. Izazov koji se izvuče pre nego što su podaci koje proverava zaključani može da se predvidi. Eksperiment 061 u stark-prover-u je proverio upravo ovaj redosled u svakom modu, i nije našao rupu.</div>
+
+  <h2>Iste ideje u stark-prover-u</h2>
+  <p>Verifikator proverava otvaranje sledećeg reda trace-a u odnosu na koren trace-a:</p>
+  <pre>opening.verify(proof.trace_root, d.size(), (i + c.blowup) % d.size())?;</pre>
+  <p>A transkript upiše svaki commitment pre nego što izvuče bilo šta što od njega zavisi (<code>crates/core/src/experimental.rs</code>):</p>
+  <pre>let comp: Digest = reader.read()?;
+t.bind(b"composition", 0, &comp);   // zaključaj koren kompozicije
+...
+let z = crate::deep::outside(&mut t);   // tek onda izvuci z</pre>
+
+  <h2>Proveri se</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="3">
+      <p>1. Stablo ima 8 listova. Koliko susednih heševa treba da se otvori jedan list?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="10">
+      <p>2. A za 1.024 lista?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="1">
+      <p>3. Da li izazov treba da se izvuče pre (upiši 0) ili posle (upiši 1) nego što se prover obaveže na podatke koje izazov proverava?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p><em>Ovde ide tvoj rezime: kako Merkle koren zaključava podatke, i zašto izazov mora da dođe posle commitmenta?</em></p>
+
+  <nav class="pager">
+    <a href="03-reed-solomon.html">← Reed–Solomon kodovi</a>
+    <a href="05-fri.html">Dalje: FRI →</a>
+  </nav>
+</main>

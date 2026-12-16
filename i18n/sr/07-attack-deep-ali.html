@@ -1,0 +1,85 @@
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK od nule</a>
+    <span class="right">@@PROGRESS@@<a class="lang" href="@@EN@@">EN · <b>SR</b></a></span>
+  </header>
+
+  <div class="eyebrow">Lekcija 7</div>
+  <h1>Napad, i DEEP-ALI</h1>
+  <p class="lede">Kako je provera pravila samo unutar domena pustila varalicu da prođe polovinu puta, i kako jedna nasumična tačka van domena to popravlja.</p>
+
+  <h2>Gde smo stali</h2>
+  <p>Lekcija 6 je pravila programa pretvorila u kompozicioni polinom <code>C</code>: ako pravila važe u svakom redu, <code>C</code> ima nizak stepen, i FRI to može da proveri. Za Fibonacci u stark-prover-u, trace ima dve kolone, <code>a</code> i <code>b</code>, a glavno pravilo povezuje svaki red sa sledećim u <code>ωx</code>: sledeće <code>a</code> mora da bude jednako ovom <code>b</code>, a sledeće <code>b</code> mora da bude <code>a + b</code>.</p>
+  <p>Ali jedan korak i dalje fali. FRI pokazuje da su commitovane reči blizu polinoma niskog stepena. Nešto još mora da proveri da se <code>C</code> i <code>T</code> zaista slažu, da je <code>C · Z</code> jednako pravilima primenjenim na <code>T</code>. Ispostavilo se da je jako bitno gde se ta provera radi.</p>
+
+  <h2>Gde su se pravila proveravala</h2>
+  <p>U originalnim modovima, verifikator proverava pravila u svakoj tački upita <code>x</code> velikog domena. Otvori <code>T(x)</code>, <code>T(ωx)</code> i <code>C(x)</code>, i proveri da se slažu. FRI u međuvremenu proverava da su commitovane reči blizu polinoma niskog stepena, koristeći <code>x</code> i <code>−x</code>.</p>
+  <p>Tu je rupa. <strong>FRI nikad ne gleda <code>ωx</code>.</strong> Vrednost u <code>ωx</code> štiti samo njena Merkle putanja, koja dokazuje da je commitovana, ali ne i da pripada polinomu niskog stepena. A "blizu polinoma" dozvoljava da neke pozicije budu pogrešne.</p>
+
+  <h2>Napad</h2>
+  <p>Eksperiment 061 u stark-prover-u napravio je varalicu koji dokazuje <strong>lažan</strong> Fibonacci rezultat:</p>
+  <ol>
+    <li>Commituje pravi polinom niskog stepena <code>P</code> koji ima pogrešnu završnu vrednost. On krši pravila koraka, ali FRI je zadovoljan, jer je to polinom.</li>
+    <li>Prolazi duž svakog lanca <code>x, ωx, ω²x, …</code> velikog domena. Na svakoj <em>drugoj</em> poziciji prepiše <code>P</code> poštenim naslednikom prethodne pozicije.</li>
+  </ol>
+  <p>Sad upit na parnoj poziciji nalazi ispravan sledeći red u <code>ωx</code>, pa pravila tu važe, a FRI vidi netaknut polinom u <code>x</code> i <code>−x</code>. Upit na neparnoj poziciji pada na prepisanu vrednost, i FRI ga odbija. Pokreni par upita:</p>
+
+  <div class="widget">
+    <div class="cells" id="cells"></div>
+    <div class="controls">
+      <button id="one">Pokreni 1 upit</button>
+      <button class="ghost" id="many">Pokreni 1.000 upita</button>
+    </div>
+    <div class="result" id="sim"></div>
+    <div class="note">16 pozicija, 4 reda, blowup 4. Prelazak na sledeći red dodaje 4 na poziciju. Zeleno: netaknuto, upit prolazi. Crveno: prepisano, FRI odbija.</div>
+  </div>
+
+  <p>Svaki upit prolazi sa verovatnoćom <strong>1/2</strong>, bez obzira na blowup i na polje. Trideset dva upita daju varalici šansu od <code>2⁻³²</code>, a poboljšana verzija i bolje od toga. Na podrazumevanim podešavanjima stark-prover-a, nijedna analiza ne može originalnim modovima da da više od <strong>21,7 bita</strong> bezbednosti. Stara formula je obećavala 64.</p>
+
+  <h2>Popravka: DEEP-ALI</h2>
+  <p>DEEP-ALI pomera proveru pravila <strong>van domena</strong>:</p>
+  <ol>
+    <li>Pošto su trace i <code>C</code> commitovani, izvuče se nasumično <code>z</code> iz ogromnog polja (oko 2¹²⁴ elemenata), van domena.</li>
+    <li>Prover šalje <code>T(z)</code>, <code>T(ωz)</code> i <code>C(z)</code>.</li>
+    <li>Verifikator proverava pravila <strong>jednom, u z</strong>.</li>
+    <li>FRI onda testira količnike <code>(T(x) − T(z))/(x − z)</code>, <code>(T(x) − T(ωz))/(x − ωz)</code> i <code>(C(x) − C(z))/(x − z)</code>. Svaki od njih je polinom niskog stepena samo ako je poslata vrednost prava vrednost u toj tački.</li>
+  </ol>
+  <p>Korak 3 koristi lekcije 2 i 6: polinom koji krši pravila krši ih skoro u svakoj tački, a varalica ne može da zna <code>z</code> unapred (lekcija 4). Korak 4 koristi lekciju 5: laž o <code>T(z)</code> pretvara količnik u nešto što nije polinom, i FRI to hvata. A stara rupa je nestala, jer nijedan upit više ne čita <code>ωx</code>: <code>T(ωz)</code> je preko svog količnika vezano za <em>isti</em> polinom <code>T</code>.</p>
+  <div class="callout">Nijedna polovina nije dovoljna sama. Provera pravila u <code>z</code> ne znači ništa ako vrednosti u <code>z</code> mogu da se izmisle, a prave vrednosti u <code>z</code> ne znače ništa ako tamo niko ne proverava pravila.</div>
+
+  <h2>Rezultat</h2>
+  <p>Eksperiment 062 je dodao <code>deepali</code> mod za Fibonacci i pustio varalicu iz 061 na njega, sa tri strategije za vrednosti u <code>z</code>:</p>
+  <table class="plain">
+    <tr><th></th><th>originalni modovi</th><th>deepali</th></tr>
+    <tr><td>prihvaćeni lažni dokazi (32 upita)</td><td>oko 2⁻³² njih</td><td>0 od 300</td></tr>
+    <tr><td>jedan upit prolazi</td><td>0,5</td><td>oko 0,24</td></tr>
+    <tr><td>upiti čitaju red u ωx</td><td>da</td><td>ne</td></tr>
+    <tr><td>veličina dokaza, 4.096 redova</td><td>249.000 bajtova</td><td>234.488 bajtova</td></tr>
+  </table>
+  <p>Preostalih 0,24 je blizu rate-a <code>ρ = 1/4</code>, što je i očekivano da FRI-jev test blizine dozvoli. Svaki upit sada vredi oko 2 bita umesto 1.</p>
+  <p><strong>Šta ovo nije:</strong> dokaz bezbednosti. To je jedna porodica varalica, samo za Fibonacci, bez analize bezbednosti i bez revizije transkripta. Beleške eksperimenta navode sve što nije provereno.</p>
+
+  <h2>Proveri se</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="4">
+      <p>1. Sa <code>ω = 4</code> po modulu 17, upit pada na red u <code>x = 1</code>. Na kom <code>x</code> verifikator čita sledeći red?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="32">
+      <p>2. Svaki upit prolazi sa verovatnoćom 1/2. Posle 32 upita šansa varalice je <code>2⁻?</code></p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="64">
+      <p>3. Sa DEEP-ALI-jem, svaki upit prolazi sa oko 1/4. Posle 32 upita šansa je oko <code>2⁻?</code></p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>U jednom pasusu</h2>
+  <p><em>Ovde ide tvoj rezime: zašto provera pravila samo unutar domena nije bila dovoljna, i kako DEEP-ALI zatvara rupu?</em></p>
+
+  <nav class="pager">
+    <a href="06-constraints-quotients.html">← Ograničenja i količnici</a>
+    <a href="../resources.html">Dalje čitanje →</a>
+  </nav>
+</main>
