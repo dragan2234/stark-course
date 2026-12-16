@@ -21,13 +21,17 @@ export function table(el, header, rows, highlight = () => false) {
   head.append(Object.assign(document.createElement("th"), { textContent: header.label }));
   header.columns.forEach((c, k) => {
     const th = Object.assign(document.createElement("th"), { textContent: c });
-    if (highlight(k)) th.style.cssText = "background:#dbe6fd;color:#1d4ed8";
+    if (highlight(k)) th.className = "dom";
     head.append(th);
   });
   rows.forEach(({ label, cell }) => {
     const tr = el.insertRow();
     tr.append(Object.assign(document.createElement("th"), { textContent: label }));
-    header.columns.forEach((_, k) => cell(tr.insertCell(), k));
+    header.columns.forEach((_, k) => {
+      const td = tr.insertCell();
+      cell(td, k);
+      if (highlight(k) && !td.className) td.className = "dom";
+    });
   });
 }
 

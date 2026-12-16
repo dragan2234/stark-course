@@ -10,7 +10,7 @@
 <main>
   <header class="top">
     <a href="../index.html">← STARK from Scratch</a>
-    <span>Lesson 2 of 6</span>
+    <span class="progress" title="Lesson 2 of 6"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i>&nbsp; Lesson 2 of 6</span>
   </header>
 
   <div class="eyebrow">Lesson 2</div>
@@ -40,9 +40,10 @@
       <label>z <input id="i-z" type="number" value="2"></label>
     </div>
     <div class="result" id="i-poly"></div>
-    <div style="overflow-x:auto"><table class="grid" id="i-table"></table></div>
+    <div class="legend"><span><i class="k-dom"></i>trace rows (the domain)</span><span><i class="k-focus"></i>the point z</span></div>
+    <div class="table-wrap"><table class="grid" id="i-table"></table></div>
     <div class="result" id="i-eval"></div>
-    <div class="note">Highlighted columns are the domain, where the polynomial must equal the trace. Everywhere else it is still defined: one polynomial gives a value at all 17 points of the field.</div>
+    <div class="note">In the blue columns the polynomial must equal the trace. Everywhere else it is still defined: one polynomial gives a value at all 17 points of the field.</div>
   </div>
 
   <p>This is the key step. The trace has only four numbers, but the polynomial has a value <em>everywhere</em>. A prover can be asked about <code>T(z)</code> for a <code>z</code> that is not a row at all. That question is the heart of the last lesson.</p>
@@ -58,7 +59,8 @@
       <input data-i="2" type="number" value="2">
       <input data-i="3" type="number" value="4">
     </div>
-    <div style="overflow-x:auto"><table class="grid" id="a-table"></table></div>
+    <div class="legend"><span><i class="k-dom"></i>trace rows</span><span><i class="k-match"></i>T and T′ agree here</span></div>
+    <div class="table-wrap"><table class="grid" id="a-table"></table></div>
     <div class="result" id="a-result"></div>
   </div>
 
@@ -113,13 +115,17 @@ function fieldTable(table, rows) {
   head.append(Object.assign(document.createElement("th"), { textContent: "x" }));
   for (let x = 0; x < P; x++) {
     const th = Object.assign(document.createElement("th"), { textContent: x });
-    if (DOMAIN.includes(x)) th.style.cssText = "background:#dbe6fd;color:#1d4ed8";
+    if (DOMAIN.includes(x)) th.className = "dom";
     head.append(th);
   }
   rows.forEach(({ label, cell }) => {
     const tr = table.insertRow();
     tr.append(Object.assign(document.createElement("th"), { textContent: label }));
-    for (let x = 0; x < P; x++) cell(tr.insertCell(), x);
+    for (let x = 0; x < P; x++) {
+      const td = tr.insertCell();
+      cell(td, x);
+      if (DOMAIN.includes(x) && !td.className) td.className = "dom";
+    }
   });
 }
 
@@ -133,8 +139,8 @@ function drawInterp() {
     label: "T(x)",
     cell: (td, x) => {
       td.textContent = evaluate(T, x, P);
-      if (DOMAIN.includes(x)) td.style.cssText = "background:#dbe6fd;color:#1d4ed8;font-weight:700";
-      if (x === z) td.className = "one";
+      if (DOMAIN.includes(x)) td.className = "dom";
+      if (x === z) td.classList.add("focus");
     },
   }]);
   const inDomain = DOMAIN.includes(z);
@@ -157,7 +163,7 @@ function drawAgree() {
     { label: "T′", cell: (td, x) => {
         const a = evaluate(T, x, P), b = evaluate(C, x, P);
         td.textContent = b;
-        if (a === b) { td.className = "one"; same.push(x); }
+        if (a === b) { td.className = "match"; same.push(x); }
       } },
   ]);
   const identical = T.every((c, k) => c === C[k]);

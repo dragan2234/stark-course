@@ -10,7 +10,7 @@
 <main>
   <header class="top">
     <a href="../index.html">← STARK from Scratch</a>
-    <span>Lesson 3 of 6</span>
+    <span class="progress" title="Lesson 3 of 6"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i>&nbsp; Lesson 3 of 6</span>
   </header>
 
   <div class="eyebrow">Lesson 3</div>
@@ -35,9 +35,10 @@
       <input data-c="0" type="number" value="1"><input data-c="1" type="number" value="1">
       <input data-c="2" type="number" value="2"><input data-c="3" type="number" value="4">
     </div>
-    <div style="overflow-x:auto"><table class="grid" id="l-table"></table></div>
+    <div class="legend"><span><i class="k-dom"></i>trace rows</span><span><i class="k-changed"></i>cheater's value differs from the honest one</span></div>
+    <div class="table-wrap"><table class="grid" id="l-table"></table></div>
     <div class="result" id="l-result"></div>
-    <div class="note">Blue columns are the four trace rows. The other twelve exist only because the trace is a polynomial.</div>
+    <div class="note">The blue columns are the four trace rows. The other twelve exist only because the trace is a polynomial.</div>
   </div>
 
   <p>One changed row became a difference at <strong>13 of the 16</strong> positions. This is not luck: two different polynomials of degree below 4 agree in at most 3 points, so they must differ in at least <code>16 − 3 = 13</code>. A small lie in the trace becomes a big, easy-to-spot difference in the extension.</p>
@@ -58,7 +59,8 @@
     <div class="controls">
       <button class="ghost" id="n-reset">Reset to the honest codeword</button>
     </div>
-    <div style="overflow-x:auto"><table class="grid" id="n-table"></table></div>
+    <div class="legend"><span><i class="k-changed"></i>cells you changed (click any cell in the "word" row)</span><span><span style="color:var(--bad);font:700 13px var(--mono)">7</span> where the nearest polynomial disagrees with the word</span></div>
+    <div class="table-wrap"><table class="grid" id="n-table"></table></div>
     <div class="result" id="n-result"></div>
   </div>
 
@@ -96,7 +98,7 @@
 
 <script type="module">
 import { mod, mul, pow, interpolate, evaluate } from "../assets/field.js";
-import { setupExercises, table, BLUE } from "../assets/lesson.js";
+import { setupExercises, table } from "../assets/lesson.js";
 
 const P = 17, G = 6, N = 4, B = 4, SIZE = N * B;
 const BIG = Array.from({ length: SIZE }, (_, k) => pow(G, k, P));     // g^0 .. g^15
@@ -112,11 +114,11 @@ function drawLde() {
   const C = interpolate(ROWS, read(lde, "data-c"), P);
   let diff = 0;
   table(document.getElementById("l-table"), header, [
-    { label: "honest", cell: (td, k) => { td.textContent = evaluate(T, BIG[k], P); if (isRow(k)) td.style.cssText = BLUE; } },
+    { label: "honest", cell: (td, k) => { td.textContent = evaluate(T, BIG[k], P); } },
     { label: "cheater", cell: (td, k) => {
         const a = evaluate(T, BIG[k], P), c = evaluate(C, BIG[k], P);
         td.textContent = c;
-        if (a !== c) { diff++; td.className = "one"; }
+        if (a !== c) { diff++; td.className = "changed"; }
       } },
   ], isRow);
   const rowDiff = read(lde, "data-t").filter((v, i) => v !== read(lde, "data-c")[i]).length;
@@ -157,14 +159,13 @@ function drawNear() {
   table(document.getElementById("n-table"), header, [
     { label: "word", cell: (td, k) => {
         td.textContent = word[k];
-        td.style.cursor = "pointer";
-        if (word[k] !== honest[k]) td.className = "one";
+        td.className = word[k] !== honest[k] ? "changed click" : "click";
         td.onclick = () => { word[k] = mod(word[k] + 1, P); drawNear(); };
       } },
     { label: "nearest", cell: (td, k) => {
         const v = evaluate(poly, BIG[k], P);
         td.textContent = v;
-        if (v !== word[k]) td.style.color = "#b91c1c";
+        if (v !== word[k]) td.className = "wrong";
       } },
   ]);
   const isHonest = BIG.every((x, i) => evaluate(poly, x, P) === honest[i]);

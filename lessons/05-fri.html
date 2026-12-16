@@ -10,7 +10,7 @@
 <main>
   <header class="top">
     <a href="../index.html">← STARK from Scratch</a>
-    <span>Lesson 5 of 6</span>
+    <span class="progress" title="Lesson 5 of 6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>&nbsp; Lesson 5 of 6</span>
   </header>
 
   <div class="eyebrow">Lesson 5</div>
@@ -38,7 +38,8 @@
       <label>β₂ <input id="b2" type="number" value="5"></label>
       <button class="ghost" id="reset">Reset the word</button>
     </div>
-    <div style="overflow-x:auto"><table class="grid" id="layers"></table></div>
+    <div class="legend"><span><i class="k-changed"></i>a corrupted value (click any value in layer 0)</span><span><i class="k-dom"></i>the final layer, checked directly</span></div>
+    <div id="layers"></div>
     <div class="result" id="final"></div>
   </div>
 
@@ -93,7 +94,7 @@
 
 <script type="module">
 import { mod, add, sub, mul, inverse, pow, evaluate } from "../assets/field.js";
-import { setupExercises, BLUE } from "../assets/lesson.js";
+import { setupExercises, table } from "../assets/lesson.js";
 
 const P = 17, G = 6, F = [6, 6, 4, 2];   // f(x) = 6 + 6x + 4x² + 2x³, the trace polynomial of Lesson 2
 const HALF = inverse(2, P);
@@ -120,30 +121,27 @@ function layers() {
   return { b1, b2, L1, L2 };
 }
 
-function row(table, label, xs, vals, onCell) {
-  const hx = table.insertRow(), hv = table.insertRow();
-  hx.append(Object.assign(document.createElement("th"), { textContent: "x" }));
-  hv.append(Object.assign(document.createElement("th"), { textContent: label }));
-  xs.forEach((x, k) => {
-    hx.append(Object.assign(document.createElement("th"), { textContent: x }));
-    const td = hv.insertCell();
-    td.textContent = vals[k];
-    if (onCell) onCell(td, k);
-  });
+function layer(box, title, note, xs, vals, onCell) {
+  const h = Object.assign(document.createElement("div"), { className: "layer-title" });
+  h.innerHTML = `${title} <small>${note}</small>`;
+  const wrap = Object.assign(document.createElement("div"), { className: "table-wrap" });
+  const t = Object.assign(document.createElement("table"), { className: "grid" });
+  wrap.append(t);
+  box.append(h, wrap);
+  table(t, { label: "x", columns: xs }, [{ label: "value", cell: (td, k) => { td.textContent = vals[k]; if (onCell) onCell(td, k); } }]);
 }
 
 function draw() {
   const { L1, L2 } = layers();
-  const t = document.getElementById("layers");
-  t.replaceChildren();
+  const box = document.getElementById("layers");
+  box.replaceChildren();
   const truth = honest();
-  row(t, "f (16)", D0, word, (td, k) => {
-    td.style.cursor = "pointer";
-    if (word[k] !== truth[k]) td.className = "one";
+  layer(box, "Layer 0", "16 points · degree below 4", D0, word, (td, k) => {
+    td.className = word[k] !== truth[k] ? "changed click" : "click";
     td.onclick = () => { word[k] = mod(word[k] + 1, P); draw(); };
   });
-  row(t, "fold 1 (8)", D1, L1);
-  row(t, "fold 2 (4)", D2, L2, td => { td.style.cssText = BLUE; });
+  layer(box, "Layer 1", "8 points · degree below 2 · folded with β₁", D1, L1);
+  layer(box, "Layer 2", "4 points · a constant if the word was a polynomial · folded with β₂", D2, L2, td => { td.className = "dom"; });
   const constant = L2.every(v => v === L2[0]);
   document.getElementById("final").innerHTML = constant
     ? `Final layer: every value is <strong style="color:#15803d">${L2[0]}</strong>. A constant, so the terminal check passes.`
