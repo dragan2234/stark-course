@@ -95,6 +95,18 @@
   <p>The difference <code>T − T′</code> is itself a polynomial of degree at most 3, and a nonzero polynomial of degree <code>d</code> has at most <code>d</code> roots. So two <em>different</em> polynomials of degree 3 agree in at most 3 points. If the verifier picks <code>z</code> at random, the cheater survives only if <code>z</code> lands on one of those few points.</p>
   <div class="callout">This is the <strong>Schwartz–Zippel</strong> idea, and the reason one random point is enough. In the real prover the polynomials have degree around 4,000, and <code>z</code> is drawn from a field with about 2¹²⁴ elements. The chance of landing on an agreement point is about 4,000 / 2¹²⁴, which is less than 2⁻¹¹⁰.</div>
 
+  <h2>What if the trace is longer?</h2>
+  <p>The element <code>ω</code> is not fixed: it is chosen to fit the trace. The trace is first <strong>padded</strong> to a power of two, and then <code>ω</code> is an element whose order is exactly that length. A 5-row trace in the field with <code>p = 17</code> is padded to 8 rows, and <code>ω = 2</code> works, because its powers run through 8 values before returning to 1:</p>
+  <pre>2⁰..2⁷ = 1, 2, 4, 8, 16, 15, 13, 9     and   2⁸ = 256 mod 17 = 1</pre>
+  <p>Every second one of them, <code>1, 4, 16, 13</code>, is the 4-row domain from above: the domains fit inside each other.</p>
+  <p>There is a limit, though. An element of order <code>n</code> exists only if <code>n</code> divides <code>p − 1</code>. With <code>p = 17</code> that is 16, so no domain can have more than 16 points. And the domain that has to fit is the <em>extended</em> one from Lesson 3, the trace length times the blowup: with blowup 4, a trace in this field can have at most 4 rows.</p>
+  <ul>
+    <li><strong>BabyBear</strong> has <code>p − 1 = 15 · 2²⁷</code>, so its domains go up to 2²⁷ points. With blowup 4, a trace can have up to 2²⁵ rows, about 33 million.</li>
+    <li><strong>Longer computations</strong> are split into pieces that are proven separately, and the proofs are then combined with <strong>recursion</strong>: a proof that the other proofs verify.</li>
+    <li><strong>Other fields</strong> allow larger domains. Goldilocks, <code>p = 2⁶⁴ − 2³² + 1</code>, has domains up to 2³². Mersenne31, <code>p = 2³¹ − 1</code>, has a poor <code>p − 1</code>, so Circle STARKs replace the roots of unity with points on the circle <code>x² + y² = 1</code>, a group of size 2³¹.</li>
+  </ul>
+  <p>In stark-prover, the VM pads its trace with <code>(self.limit as usize + 1).next_power_of_two()</code>, the field caps domains at <code>MAX_ROOT_ORDER = 1 &lt;&lt; 27</code>, and the default configuration caps them lower still, at <code>max_domain: 1 &lt;&lt; 22</code>.</p>
+
   <h2>The same ideas in stark-prover</h2>
   <p>The domain is a list of powers of <code>ω</code>, and moving to the next row is a step along it. In the verifier, the next row of query <code>i</code> is read at</p>
   <pre>(i + c.blowup) % d.size()</pre>
@@ -117,6 +129,10 @@
     </div>
     <div class="exercise" data-answer="3">
       <p>4. Two different polynomials of degree 3 can agree in at most how many points?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="8">
+      <p>5. In the field with <code>p = 17</code> and blowup 2, at most how many rows can a trace have?</p>
       <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
     </div>
   </div>

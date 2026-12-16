@@ -95,6 +95,18 @@
   <p>Razlika <code>T − T′</code> je i sama polinom stepena najviše 3, a polinom stepena <code>d</code> koji nije nula ima najviše <code>d</code> korena. Dakle, dva <em>različita</em> polinoma stepena 3 poklapaju se u najviše 3 tačke. Ako verifikator nasumično izabere <code>z</code>, varalica prolazi samo ako <code>z</code> padne na jednu od tih par tačaka.</p>
   <div class="callout">Ovo je ideja <strong>Schwartz–Zippel</strong> leme, i razlog zašto je jedna nasumična tačka dovoljna. U pravom proveru polinomi imaju stepen oko 4.000, a <code>z</code> se bira iz polja sa oko 2¹²⁴ elemenata. Šansa da padne na tačku poklapanja je oko 4.000 / 2¹²⁴, što je manje od 2⁻¹¹⁰.</div>
 
+  <h2>Šta ako je trace duži?</h2>
+  <p>Element <code>ω</code> nije fiksan: bira se prema trace-u. Trace se prvo <strong>dopuni</strong> (padding) do stepena dvojke, a onda je <code>ω</code> element čiji je red tačno ta dužina. Trace od 5 redova u polju sa <code>p = 17</code> dopuni se do 8 redova, i <code>ω = 2</code> radi, jer njegovi stepeni prođu kroz 8 vrednosti pre nego što se vrate na 1:</p>
+  <pre>2⁰..2⁷ = 1, 2, 4, 8, 16, 15, 13, 9     i   2⁸ = 256 mod 17 = 1</pre>
+  <p>Svaki drugi od njih, <code>1, 4, 16, 13</code>, je domen od 4 reda odozgo: domeni se uklapaju jedan u drugi.</p>
+  <p>Ipak, postoji granica. Element reda <code>n</code> postoji samo ako <code>n</code> deli <code>p − 1</code>. Za <code>p = 17</code> to je 16, pa nijedan domen ne može da ima više od 16 tačaka. A domen koji mora da stane je <em>prošireni</em> iz lekcije 3, dužina trace-a puta blowup: sa blowup-om 4, trace u ovom polju može da ima najviše 4 reda.</p>
+  <ul>
+    <li><strong>BabyBear</strong> ima <code>p − 1 = 15 · 2²⁷</code>, pa njegovi domeni idu do 2²⁷ tačaka. Sa blowup-om 4, trace može da ima do 2²⁵ redova, oko 33 miliona.</li>
+    <li><strong>Duža izračunavanja</strong> se dele na delove koji se dokazuju posebno, a dokazi se onda spajaju <strong>rekurzijom</strong>: dokazom da ostali dokazi prolaze proveru.</li>
+    <li><strong>Druga polja</strong> dozvoljavaju veće domene. Goldilocks, <code>p = 2⁶⁴ − 2³² + 1</code>, ima domene do 2³². Mersenne31, <code>p = 2³¹ − 1</code>, ima loše <code>p − 1</code>, pa Circle STARK-ovi umesto korena jedinice koriste tačke na krugu <code>x² + y² = 1</code>, grupu veličine 2³¹.</li>
+  </ul>
+  <p>U stark-prover-u, VM dopunjuje svoj trace sa <code>(self.limit as usize + 1).next_power_of_two()</code>, polje ograničava domene na <code>MAX_ROOT_ORDER = 1 &lt;&lt; 27</code>, a podrazumevana konfiguracija još niže, na <code>max_domain: 1 &lt;&lt; 22</code>.</p>
+
   <h2>Iste ideje u stark-prover-u</h2>
   <p>Domen je niz stepena od <code>ω</code>, a prelazak na sledeći red je korak duž tog niza. U verifikatoru se sledeći red za upit <code>i</code> čita na poziciji</p>
   <pre>(i + c.blowup) % d.size()</pre>
@@ -117,6 +129,10 @@
     </div>
     <div class="exercise" data-answer="3">
       <p>4. Dva različita polinoma stepena 3 mogu da se poklope u najviše koliko tačaka?</p>
+      <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="8">
+      <p>5. U polju sa <code>p = 17</code> i blowup-om 2, koliko najviše redova može da ima trace?</p>
       <input type="number"> <button class="ghost">Proveri</button><span class="feedback"></span>
     </div>
   </div>
