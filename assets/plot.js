@@ -27,8 +27,22 @@ export function realInterpolate(points) {
  *         points: [{ x, y, color, drag: (y) => void, label, hollow }],
  *         vlines: [{ x, color, label }], xTicks: [..], yTicks: [..] }
  */
+function watch(svg, draw, opts) {
+  svg._opts = opts;
+  if (svg._ro) return;
+  svg._w = Math.round(svg.clientWidth);
+  svg._ro = new ResizeObserver(() => {
+    const w = Math.round(svg.clientWidth);
+    if (w && w !== svg._w) { svg._w = w; draw(svg, svg._opts); }
+  });
+  svg._ro.observe(svg);
+}
+
 export function realPlot(svg, opts) {
-  const W = opts.width || 640, H = opts.height || 300, M = { l: 40, r: 16, t: 16, b: 30 };
+  watch(svg, realPlot, opts);
+  const W = Math.max(280, svg.clientWidth || opts.width || 640);
+  const H = W < 480 ? Math.round((opts.height || 300) * 0.85) : (opts.height || 300);
+  const M = { l: 36, r: 12, t: 16, b: 30 };
   const [x0, x1] = opts.xRange, [y0, y1] = opts.yRange;
   const sx = x => M.l + ((x - x0) / (x1 - x0)) * (W - M.l - M.r);
   const sy = y => H - M.b - ((y - y0) / (y1 - y0)) * (H - M.t - M.b);
@@ -94,8 +108,11 @@ export function realPlot(svg, opts) {
  * A dot plot over the field with p elements: x from 0 to p−1, y from 0 to p−1.
  * series: [{ points: [[x, y]], color, r, hollow, label }], columns: [x] to tint.
  */
-export function fieldPlot(svg, { p, series, columns = [], size = 420 }) {
-  const M = 30, cell = (size - 2 * M) / (p - 1);
+export function fieldPlot(svg, opts) {
+  watch(svg, fieldPlot, opts);
+  const { p, series, columns = [], pairs = [] } = opts;
+  const size = Math.max(280, Math.min(svg.clientWidth || 420, 520));
+  const M = 32, cell = (size - 2 * M) / (p - 1);
   const sx = x => M + x * cell, sy = y => size - M - y * cell;
   svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
   svg.replaceChildren();
@@ -103,11 +120,16 @@ export function fieldPlot(svg, { p, series, columns = [], size = 420 }) {
   for (let i = 0; i < p; i++) {
     svg.append(el("line", { x1: sx(i), x2: sx(i), y1: sy(0), y2: sy(p - 1), stroke: "#f0ede6" }));
     svg.append(el("line", { x1: sx(0), x2: sx(p - 1), y1: sy(i), y2: sy(i), stroke: "#f0ede6" }));
-    if (i % 2 === 0 || p < 12) {
-      svg.append(el("text", { x: sx(i), y: size - M + 18, "text-anchor": "middle", class: "tick" }, i));
-      svg.append(el("text", { x: M - 10, y: sy(i) + 4, "text-anchor": "end", class: "tick" }, i));
-    }
+    // On narrow screens two-digit labels collide, so keep the domain columns and spaced-out even numbers.
+    const dom = columns.includes(i);
+    const show = cell >= 26 || dom || (i % 2 === 0 && !columns.includes(i - 1) && !columns.includes(i + 1));
+    if (show) svg.append(el("text", { x: sx(i), y: size - M + 20, "text-anchor": "middle", class: "tick" + (dom ? " tick-dom" : "") }, i));
+    if (i % 2 === 0) svg.append(el("text", { x: M - 10, y: sy(i) + 4, "text-anchor": "end", class: "tick" }, i));
   }
+  // Thin connectors between two values at the same x, so it is clear which dots belong together.
+  for (const [x, a, b] of pairs)
+    svg.append(el("line", { x1: sx(x), x2: sx(x), y1: sy(a), y2: sy(b), stroke: "#cfc9bd", "stroke-width": 2 }));
+  const scale = Math.min(1, size / 420);
   for (const s of series) for (const [x, y] of s.points)
-    svg.append(el("circle", { cx: sx(x), cy: sy(y), r: s.r || 6, fill: s.hollow ? "#fff" : s.color, stroke: s.color, "stroke-width": 2.5 }));
+    svg.append(el("circle", { cx: sx(x), cy: sy(y), r: (s.r || 6) * Math.max(0.8, scale), fill: s.hollow ? "#fff" : s.color, stroke: s.color, "stroke-width": 2.5 }));
 }

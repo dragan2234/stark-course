@@ -88,8 +88,8 @@
       <span><i style="background:#15803d;border-radius:50%"></i>both (they agree here)</span>
       <span><i class="k-dom"></i>trace rows</span>
     </div>
-    <svg class="plot" id="dots" style="max-width:460px;margin:0 auto"></svg>
-    <div class="plot-caption">x on the horizontal axis, the value mod 17 on the vertical one. Edit the cheater's trace above to move his dots.</div>
+    <svg class="plot" id="dots" style="max-width:520px;margin:0 auto"></svg>
+    <div class="plot-caption">One column per x. Where T and T′ differ, a grey line joins the blue dot and the orange ring. Edit the cheater's trace above to move his rings.</div>
   </div>
 
   <p>The difference <code>T − T′</code> is itself a polynomial of degree at most 3, and a nonzero polynomial of degree <code>d</code> has at most <code>d</code> roots. So two <em>different</em> polynomials of degree 3 agree in at most 3 points. If the verifier picks <code>z</code> at random, the cheater survives only if <code>z</code> lands on one of those few points.</p>
@@ -243,12 +243,12 @@ drawCurve();
 // ---------- Finite-field dots ----------
 function drawDots() {
   const T = interpolate(DOMAIN, values(ib), P), C = interpolate(DOMAIN, values(ab), P);
-  const honest = [], cheat = [], both = [];
+  const honest = [], cheat = [], both = [], pairs = [];
   for (let x = 0; x < P; x++) {
     const a = evaluate(T, x, P), b = evaluate(C, x, P);
-    if (a === b) both.push([x, a]); else { honest.push([x, a]); cheat.push([x, b]); }
+    if (a === b) both.push([x, a]); else { honest.push([x, a]); cheat.push([x, b]); pairs.push([x, a, b]); }
   }
-  fieldPlot(document.getElementById("dots"), { p: P, columns: DOMAIN, series: [
+  fieldPlot(document.getElementById("dots"), { p: P, columns: DOMAIN, pairs, series: [
     { points: cheat, color: COLORS.orange, hollow: true },
     { points: honest, color: COLORS.blue },
     { points: both, color: COLORS.green, r: 7.5 },

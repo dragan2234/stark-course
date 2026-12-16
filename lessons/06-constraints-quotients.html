@@ -134,7 +134,7 @@ function drawReal() {
   document.getElementById("err-v").textContent = e;
   const R = x => Z(x) * q(x) + e * L3(x);
   const Q = x => R(x) / Z(x);
-  const base = { xRange: [0.5, 4.5], xTicks: [1, 2, 3, 4], width: 320, height: 260 };
+  const base = { xRange: [0.5, 4.5], xTicks: [1, 2, 3, 4], height: 260 };
   realPlot(document.getElementById("r-plot"), { ...base, yRange: [-2.5, 2.5], yTicks: [-2, -1, 0, 1, 2],
     curves: [{ fn: R, color: e === 0 ? COLORS.blue : COLORS.orange }],
     points: rows.map(r => ({ x: r, y: R(r), color: Math.abs(R(r)) < 1e-9 ? COLORS.green : COLORS.red })) });

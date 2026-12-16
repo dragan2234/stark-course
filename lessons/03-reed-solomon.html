@@ -66,7 +66,7 @@
       <span><i style="background:#1d4ed8;border-radius:50%"></i>word value on that polynomial</span>
       <span><i style="background:#fff;border:2px solid #b91c1c;border-radius:50%"></i>word value off it</span>
     </div>
-    <svg class="plot" id="n-dots" style="max-width:460px;margin:0 auto"></svg>
+    <svg class="plot" id="n-dots" style="max-width:520px;margin:0 auto"></svg>
     <div class="result" id="n-result"></div>
   </div>
 
@@ -177,8 +177,12 @@ function drawNear() {
   ]);
   const on = [], off = [], curve = [];
   for (let x = 0; x < P; x++) curve.push([x, evaluate(poly, x, P)]);
-  BIG.forEach((x, i) => (evaluate(poly, x, P) === word[i] ? on : off).push([x, word[i]]));
-  fieldPlot(document.getElementById("n-dots"), { p: P, columns: ROWS, series: [
+  const pairs = [];
+  BIG.forEach((x, i) => {
+    const v = evaluate(poly, x, P);
+    if (v === word[i]) on.push([x, word[i]]); else { off.push([x, word[i]]); pairs.push([x, v, word[i]]); }
+  });
+  fieldPlot(document.getElementById("n-dots"), { p: P, columns: ROWS, pairs, series: [
     { points: curve, color: COLORS.green, r: 9 },
     { points: on, color: COLORS.blue, r: 5 },
     { points: off, color: COLORS.red, hollow: true, r: 6 },
