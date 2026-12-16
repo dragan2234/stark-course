@@ -6,10 +6,12 @@ An interactive course on how STARK proofs work, built one idea at a time. Every 
 
 1. [Finite fields](lessons/01-finite-fields.html)
 2. [Polynomials](lessons/02-polynomials.html)
-3. Reed–Solomon codes (soon)
-4. Merkle trees and Fiat–Shamir (soon)
-5. FRI (soon)
-6. AIR, an attack, and DEEP-ALI (soon)
+3. [Reed–Solomon codes](lessons/03-reed-solomon.html)
+4. [Merkle trees and Fiat–Shamir](lessons/04-merkle-fiat-shamir.html)
+5. [FRI](lessons/05-fri.html)
+6. [AIR, an attack, and DEEP-ALI](lessons/06-air-attack-deep-ali.html)
+
+The lessons were drafted with AI assistance. Each ends with a summary that Dragan writes in his own words once he can explain the lesson without help.
 
 ## Running it
 

@@ -104,7 +104,7 @@ svg.clock text { font: 600 13px var(--mono); }
 
 table.grid { border-collapse: collapse; font: 14px var(--mono); margin-top: 8px; }
 table.grid td, table.grid th { border: 1px solid var(--line); width: 34px; height: 30px; text-align: center; }
-table.grid th { background: #f4f1ea; color: var(--muted); font-weight: 600; }
+table.grid th { background: #f4f1ea; color: var(--muted); font-weight: 600; white-space: nowrap; padding: 0 6px; }
 table.grid td.one { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 table.grid td.zero { color: #c9c3b6; }
 table.grid tr.picked th { background: var(--blue-soft); color: var(--blue); }

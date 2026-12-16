@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3. Reed–Solomon codes · STARK from Scratch</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK from Scratch</a>
+    <span>Lesson 3 of 6</span>
+  </header>
+
+  <div class="eyebrow">Lesson 3</div>
+  <h1>Reed–Solomon codes</h1>
+  <p class="lede">Blowup, rate, and what "close to a polynomial" means.</p>
+
+  <h2>The problem with four values</h2>
+  <p>In Lesson 2 a cheater changed one trace value, and his polynomial still agreed with the honest one at three of the four rows. If the verifier could only look at rows, it would miss the change three times out of four.</p>
+  <p>The fix is to <strong>spread the trace out</strong>. The prover evaluates the trace polynomial on a domain that is several times bigger than the trace, and commits to all of those values. The factor is the <strong>blowup</strong> <code>b</code>, and the result is called the <strong>low-degree extension</strong>.</p>
+
+  <h2>Blowing up the trace</h2>
+  <p>We keep <code>p = 17</code> and the trace <code>1, 1, 2, 3</code> from Lesson 2, and use blowup <code>b = 4</code>. The big domain has <code>4 · 4 = 16</code> points: the powers of <code>g = 6</code>, which has order 16 modulo 17. Every fourth power of <code>g</code> is a power of <code>ω = 6⁴ mod 17 = 4</code>, so the four trace rows from Lesson 2 sit inside the big domain.</p>
+
+  <div class="widget" id="lde">
+    <div class="controls">
+      <label>honest trace</label>
+      <input data-t="0" type="number" value="1"><input data-t="1" type="number" value="1">
+      <input data-t="2" type="number" value="2"><input data-t="3" type="number" value="3">
+    </div>
+    <div class="controls">
+      <label>cheater's trace</label>
+      <input data-c="0" type="number" value="1"><input data-c="1" type="number" value="1">
+      <input data-c="2" type="number" value="2"><input data-c="3" type="number" value="4">
+    </div>
+    <div style="overflow-x:auto"><table class="grid" id="l-table"></table></div>
+    <div class="result" id="l-result"></div>
+    <div class="note">Blue columns are the four trace rows. The other twelve exist only because the trace is a polynomial.</div>
+  </div>
+
+  <p>One changed row became a difference at <strong>13 of the 16</strong> positions. This is not luck: two different polynomials of degree below 4 agree in at most 3 points, so they must differ in at least <code>16 − 3 = 13</code>. A small lie in the trace becomes a big, easy-to-spot difference in the extension.</p>
+
+  <h2>Codewords, rate and distance</h2>
+  <p>The list of 16 values is a <strong>codeword</strong> of a <strong>Reed–Solomon code</strong>: the evaluations of a polynomial of degree below <code>n</code> on a domain of size <code>n · b</code>. Two numbers describe the code:</p>
+  <ul>
+    <li>The <strong>rate</strong> <code>ρ = 1/b</code>: the share of the codeword that is real information. Here <code>ρ = 4/16 = 1/4</code>.</li>
+    <li>The <strong>distance</strong>: any two different codewords differ in at least <code>n·b − n + 1</code> positions, a share of about <code>1 − ρ</code>.</li>
+  </ul>
+  <p>A bigger blowup means more distance, so lies are easier to catch, but also a bigger domain for the prover to compute and commit to. In stark-prover the default is <code>blowup: 4</code> (<code>crates/core/src/config.rs</code>).</p>
+
+  <h2>"Close to a polynomial"</h2>
+  <p>A verifier never sees the whole codeword, only a few positions. So it cannot ask "is this exactly a polynomial?" It can only ask "is this word <strong>close</strong> to some polynomial?", meaning it agrees with one at all but a small share <code>δ</code> of the positions.</p>
+  <p>Below, click any cell of the word to change it. The widget searches every polynomial of degree below 4 and finds the one closest to your word.</p>
+
+  <div class="widget" id="near">
+    <div class="controls">
+      <button class="ghost" id="n-reset">Reset to the honest codeword</button>
+    </div>
+    <div style="overflow-x:auto"><table class="grid" id="n-table"></table></div>
+    <div class="result" id="n-result"></div>
+  </div>
+
+  <p>As long as you change at most 6 cells, the nearest polynomial is still the honest one, and it is the only polynomial that close. Six is the <strong>unique decoding radius</strong>: up to a share <code>δ = (1 − ρ)/2 = 3/8</code> of the 16 positions, there can be only one polynomial nearby. Change more, and another polynomial can become just as close, or closer.</p>
+  <div class="callout">Every soundness argument for a STARK rests on this picture. Lesson 5 shows how FRI checks that a word is close to a low-degree polynomial with only a few queries. Lesson 6 shows what goes wrong when "close" is mistaken for "equal".</div>
+
+  <h2>Check yourself</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="16">
+      <p>1. A trace has <code>n = 4</code> rows and blowup <code>b = 4</code>. How many points does the extended domain have?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="13">
+      <p>2. Two different polynomials of degree below 4 are evaluated on those points. At least how many of the values differ?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="6">
+      <p>3. With <code>ρ = 1/4</code>, the unique decoding radius is <code>(1 − ρ)/2</code> of the positions. How many of the 16 positions is that?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="16">
+      <p>4. The same trace with blowup <code>b = 16</code>: the rate is <code>1/?</code></p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>In one paragraph</h2>
+  <p><em>Your summary goes here: why does a STARK extend the trace to a bigger domain, and what does "close to a polynomial" mean?</em></p>
+
+  <nav class="pager">
+    <a href="02-polynomials.html">← Polynomials</a>
+    <a href="04-merkle-fiat-shamir.html">Next: Merkle trees and Fiat–Shamir →</a>
+  </nav>
+</main>
+
+<script type="module">
+import { mod, mul, pow, interpolate, evaluate } from "../assets/field.js";
+import { setupExercises, table, BLUE } from "../assets/lesson.js";
+
+const P = 17, G = 6, N = 4, B = 4, SIZE = N * B;
+const BIG = Array.from({ length: SIZE }, (_, k) => pow(G, k, P));     // g^0 .. g^15
+const ROWS = Array.from({ length: N }, (_, k) => BIG[k * B]);          // 1, 4, 16, 13
+const isRow = k => k % B === 0;
+const read = (box, attr) => [...box.querySelectorAll(`input[${attr}]`)].map(i => mod(+i.value || 0, P));
+const header = { label: "x", columns: BIG };
+
+// ---------- Low-degree extension ----------
+const lde = document.getElementById("lde");
+function drawLde() {
+  const T = interpolate(ROWS, read(lde, "data-t"), P);
+  const C = interpolate(ROWS, read(lde, "data-c"), P);
+  let diff = 0;
+  table(document.getElementById("l-table"), header, [
+    { label: "honest", cell: (td, k) => { td.textContent = evaluate(T, BIG[k], P); if (isRow(k)) td.style.cssText = BLUE; } },
+    { label: "cheater", cell: (td, k) => {
+        const a = evaluate(T, BIG[k], P), c = evaluate(C, BIG[k], P);
+        td.textContent = c;
+        if (a !== c) { diff++; td.className = "one"; }
+      } },
+  ], isRow);
+  const rowDiff = read(lde, "data-t").filter((v, i) => v !== read(lde, "data-c")[i]).length;
+  document.getElementById("l-result").innerHTML = diff === 0
+    ? "The traces are equal. Change one value of the cheater's trace."
+    : `${rowDiff} changed row${rowDiff === 1 ? "" : "s"} → <strong style="color:#c2410c">${diff} of ${SIZE}</strong> positions differ.`;
+}
+lde.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { drawLde(); resetNear(); }));
+
+// ---------- Nearest polynomial ----------
+let word = [];
+function honestWord() {
+  const T = interpolate(ROWS, read(lde, "data-t"), P);
+  return BIG.map(x => evaluate(T, x, P));
+}
+// The nearest polynomial of degree < 4 agrees with the word on at least 4 positions
+// (unless every polynomial is far), so trying every 4-subset of positions finds it.
+function nearest(w) {
+  let best = null, bestAgree = -1, ties = 0;
+  const seen = new Set();
+  for (let a = 0; a < SIZE; a++) for (let b = a + 1; b < SIZE; b++)
+  for (let c = b + 1; c < SIZE; c++) for (let d = c + 1; d < SIZE; d++) {
+    const idx = [a, b, c, d];
+    const poly = interpolate(idx.map(i => BIG[i]), idx.map(i => w[i]), P);
+    const key = poly.join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const agree = BIG.filter((x, i) => evaluate(poly, x, P) === w[i]).length;
+    if (agree > bestAgree) { best = poly; bestAgree = agree; ties = 1; }
+    else if (agree === bestAgree) ties++;
+  }
+  return { poly: best, agree: bestAgree, ties };
+}
+function drawNear() {
+  const honest = honestWord();
+  const { poly, agree, ties } = nearest(word);
+  const changed = word.filter((v, i) => v !== honest[i]).length;
+  table(document.getElementById("n-table"), header, [
+    { label: "word", cell: (td, k) => {
+        td.textContent = word[k];
+        td.style.cursor = "pointer";
+        if (word[k] !== honest[k]) td.className = "one";
+        td.onclick = () => { word[k] = mod(word[k] + 1, P); drawNear(); };
+      } },
+    { label: "nearest", cell: (td, k) => {
+        const v = evaluate(poly, BIG[k], P);
+        td.textContent = v;
+        if (v !== word[k]) td.style.color = "#b91c1c";
+      } },
+  ]);
+  const isHonest = BIG.every((x, i) => evaluate(poly, x, P) === honest[i]);
+  const dist = SIZE - agree;
+  document.getElementById("n-result").innerHTML =
+    `You changed <strong>${changed}</strong> cell${changed === 1 ? "" : "s"}. ` +
+    `The nearest polynomial differs from the word in <strong style="color:#c2410c">${dist}</strong> of 16 positions (δ = ${dist}/16). ` +
+    (ties > 1 ? `<br>${ties} different polynomials are equally close: the word no longer points to one answer.`
+      : isHonest ? `<br>It is the honest polynomial${dist <= 6 ? ", and within the unique decoding radius no other polynomial is as close." : "."}`
+      : `<br>It is <strong>not</strong> the honest polynomial any more.`);
+}
+function resetNear() { word = honestWord(); drawNear(); }
+document.getElementById("n-reset").onclick = resetNear;
+
+drawLde();
+resetNear();
+setupExercises();
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6. AIR, an attack, and DEEP-ALI · STARK from Scratch</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    .cells { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; margin: 10px 0; }
+    .cells div { font: 12px var(--mono); text-align: center; padding: 8px 0; border-radius: 6px; border: 1px solid var(--line); }
+    .cells .even { background: #eaf6ee; border-color: #9fd3b0; }
+    .cells .odd { background: #fde7e7; border-color: #f0a8a8; }
+    .cells .hit { outline: 3px solid var(--ink); outline-offset: 1px; }
+    table.plain { border-collapse: collapse; font: 15px var(--sans); margin: 12px 0; }
+    table.plain td, table.plain th { border-bottom: 1px solid var(--line); padding: 8px 14px 8px 0; text-align: left; }
+    table.plain th { color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK from Scratch</a>
+    <span>Lesson 6 of 6</span>
+  </header>
+
+  <div class="eyebrow">Lesson 6</div>
+  <h1>AIR, an attack, and DEEP-ALI</h1>
+  <p class="lede">Checking a program's rules, how checking them only inside the domain let a cheater pass half the time, and how one random point outside it fixes that.</p>
+
+  <h2>Rules as polynomials</h2>
+  <p>So far we have checked that a word is close to <em>some</em> polynomial. A proof of computation needs more: the polynomial must follow the program's <strong>rules</strong>. The description of those rules is the <strong>AIR</strong> (Algebraic Intermediate Representation).</p>
+  <p>For Fibonacci the trace has two columns, <code>a</code> and <code>b</code>, and each step maps <code>(a, b)</code> to <code>(b, a + b)</code>. In stark-prover the rules are literally this (<code>crates/core/src/fibonacci.rs</code>):</p>
+  <pre>pub fn transition([a, b]: [F; 2], next: [F; 2]) -> [F; 2] {
+    [next[0] - b, next[1] - a - b]   // both must be 0 on every step
+}</pre>
+  <p>Lesson 2 showed that the next row of <code>x</code> sits at <code>ωx</code>. So the rule "the next <code>a</code> equals this <code>b</code>" becomes a polynomial equation: <code>T_a(ωx) − T_b(x) = 0</code> at every row <code>x</code>. Rules that hold on every row mean the left side is divisible by the polynomial that is zero on the rows, and the quotient, the <strong>composition polynomial</strong> <code>C</code>, has low degree. The prover commits to <code>C</code> as well.</p>
+
+  <h2>Where the rules were checked</h2>
+  <p>In the original modes, the verifier checks the rules at each query point <code>x</code> of the big domain. It opens <code>T(x)</code>, <code>T(ωx)</code> and <code>C(x)</code>, and checks that they fit together. FRI, meanwhile, checks that the committed words are close to low-degree polynomials, using <code>x</code> and <code>−x</code>.</p>
+  <p>That is the gap. <strong>FRI never looks at <code>ωx</code>.</strong> The value at <code>ωx</code> is protected only by its Merkle path, which proves it was committed, not that it belongs to a low-degree polynomial. And "close to a polynomial" allows some positions to be wrong.</p>
+
+  <h2>The attack</h2>
+  <p>Experiment 061 of stark-prover built a cheater that proves a <strong>false</strong> Fibonacci result:</p>
+  <ol>
+    <li>Commit a genuine low-degree polynomial <code>P</code> that has the wrong final value. It breaks the step rules, but FRI is happy, because it is a polynomial.</li>
+    <li>Walk along each chain <code>x, ωx, ω²x, …</code> of the big domain. At every <em>second</em> position, overwrite <code>P</code> with the honest successor of the position before.</li>
+  </ol>
+  <p>Now a query at an even position finds a correct-looking next row at <code>ωx</code>, so the rules hold there, and FRI sees the untouched polynomial at <code>x</code> and <code>−x</code>. A query at an odd position lands on an overwritten value, and FRI rejects it. Run some queries:</p>
+
+  <div class="widget">
+    <div class="cells" id="cells"></div>
+    <div class="controls">
+      <button id="one">Run 1 query</button>
+      <button class="ghost" id="many">Run 1,000 queries</button>
+    </div>
+    <div class="result" id="sim"></div>
+    <div class="note">16 positions, 4 rows, blowup 4. Moving to the next row adds 4 to the position. Green: untouched, the query passes. Red: overwritten, FRI rejects.</div>
+  </div>
+
+  <p>Each query passes with probability <strong>1/2</strong>, whatever the blowup and whatever the field. Thirty-two queries give the cheater a <code>2⁻³²</code> chance, and a refined version does better still. At stark-prover's defaults, no analysis can give the original modes more than <strong>21.7 bits</strong> of security. The legacy formula had promised 64.</p>
+
+  <h2>The fix: DEEP-ALI</h2>
+  <p>DEEP-ALI moves the rule check <strong>out of the domain</strong>:</p>
+  <ol>
+    <li>After the trace and <code>C</code> are committed, draw a random <code>z</code> from a huge field (about 2¹²⁴ elements), outside the domain.</li>
+    <li>The prover sends <code>T(z)</code>, <code>T(ωz)</code> and <code>C(z)</code>.</li>
+    <li>The verifier checks the rules <strong>once, at z</strong>.</li>
+    <li>FRI then tests the quotients <code>(T(x) − T(z))/(x − z)</code>, <code>(T(x) − T(ωz))/(x − ωz)</code> and <code>(C(x) − C(z))/(x − z)</code>. Each is a low-degree polynomial only if the sent value is the true value at that point.</li>
+  </ol>
+  <p>Step 3 uses Lesson 2: a polynomial that breaks the rules breaks them at almost every point, and the cheater cannot know <code>z</code> in advance (Lesson 4). Step 4 uses Lesson 5: lying about <code>T(z)</code> turns a quotient into something that is not a polynomial, which FRI catches. And the old gap is gone, because no query reads <code>ωx</code> any more: <code>T(ωz)</code> is tied to the <em>same</em> polynomial <code>T</code> through its quotient.</p>
+  <div class="callout">Neither half is enough alone. Checking the rules at <code>z</code> means nothing if the values at <code>z</code> can be invented, and true values at <code>z</code> mean nothing if no one checks the rules there.</div>
+
+  <h2>The result</h2>
+  <p>Experiment 062 added a <code>deepali</code> mode for Fibonacci and ran the 061 cheater against it, with three strategies for the values at <code>z</code>:</p>
+  <table class="plain">
+    <tr><th></th><th>original modes</th><th>deepali</th></tr>
+    <tr><td>forged proofs accepted (32 queries)</td><td>about 2⁻³² of them</td><td>0 of 300</td></tr>
+    <tr><td>a single query passes</td><td>0.5</td><td>about 0.24</td></tr>
+    <tr><td>queries read the row at ωx</td><td>yes</td><td>no</td></tr>
+    <tr><td>proof size, 4,096 rows</td><td>249,000 bytes</td><td>234,488 bytes</td></tr>
+  </table>
+  <p>The remaining 0.24 is close to the rate <code>ρ = 1/4</code>, which is what FRI's proximity test is expected to allow. Each query is now worth about 2 bits instead of 1.</p>
+  <p><strong>What this is not:</strong> a security proof. It is one family of cheaters, for Fibonacci only, with no soundness analysis and no audit of the transcript. The experiment's notes list everything that was not checked.</p>
+
+  <h2>Check yourself</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="4">
+      <p>1. With <code>ω = 4</code> modulo 17, a query lands on the row at <code>x = 1</code>. At which <code>x</code> does the verifier read the next row?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="32">
+      <p>2. Each query passes with probability 1/2. After 32 queries the cheater's chance is <code>2⁻?</code></p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="64">
+      <p>3. With DEEP-ALI, each query passes with about 1/4. After 32 queries the chance is about <code>2⁻?</code></p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>In one paragraph</h2>
+  <p><em>Your summary goes here: why did checking the rules only inside the domain fail, and how does DEEP-ALI close the gap?</em></p>
+
+  <nav class="pager">
+    <a href="05-fri.html">← FRI</a>
+    <a href="../index.html">All lessons</a>
+  </nav>
+</main>
+
+<script type="module">
+import { setupExercises } from "../assets/lesson.js";
+
+const N = 16, B = 4;
+// Position i lies on the chain i mod 4, at step floor(i / 4). Odd steps are overwritten.
+const odd = i => Math.floor(i / B) % 2 === 1;
+const cells = document.getElementById("cells");
+for (let i = 0; i < N; i++) {
+  const d = document.createElement("div");
+  d.className = odd(i) ? "odd" : "even";
+  d.textContent = i;
+  cells.append(d);
+}
+let runs = 0, passed = 0;
+function query() {
+  const i = Math.floor(Math.random() * N);
+  runs++;
+  if (!odd(i)) passed++;
+  return i;
+}
+function show(last) {
+  [...cells.children].forEach((c, i) => c.classList.toggle("hit", i === last));
+  document.getElementById("sim").innerHTML =
+    (last !== undefined ? `Last query: position ${last}, ${odd(last) ? '<span style="color:#b91c1c">rejected</span>' : '<span style="color:#15803d">passed</span>'}. ` : "") +
+    `So far ${passed} of ${runs} passed (${runs ? (100 * passed / runs).toFixed(1) : 0}%).`;
+}
+document.getElementById("one").onclick = () => show(query());
+document.getElementById("many").onclick = () => { let i; for (let k = 0; k < 1000; k++) i = query(); show(i); };
+show();
+setupExercises();
+</script>
+</body>
+</html>

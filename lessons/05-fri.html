@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5. FRI · STARK from Scratch</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK from Scratch</a>
+    <span>Lesson 5 of 6</span>
+  </header>
+
+  <div class="eyebrow">Lesson 5</div>
+  <h1>FRI</h1>
+  <p class="lede">Folding a polynomial in half until it is small enough to check directly.</p>
+
+  <h2>The question FRI answers</h2>
+  <p>The prover has committed to a word of values (Lesson 4) and claims it is a codeword: the evaluations of a polynomial of low degree (Lesson 3). The verifier cannot read the whole word. <strong>FRI</strong> (Fast Reed–Solomon Interactive Oracle Proof of Proximity) lets it check that the word is <em>close</em> to a low-degree polynomial by reading only a few positions.</p>
+
+  <h2>Splitting a polynomial in two</h2>
+  <p>Every polynomial can be split into its even and odd powers:</p>
+  <pre>f(x) = 6 + 6x + 4x² + 2x³
+     = (6 + 4x²) + x·(6 + 2x²)
+     = f_even(x²) + x · f_odd(x²)      with  f_even(y) = 6 + 4y,  f_odd(y) = 6 + 2y</pre>
+  <p>The verifier sends a random number <code>β</code>, and the prover <strong>folds</strong> the two halves into one:</p>
+  <pre>g(y) = f_even(y) + β · f_odd(y)</pre>
+  <p>The new polynomial <code>g</code> has <strong>half the degree</strong>, and it lives on <strong>half the domain</strong>: <code>x</code> and <code>−x</code> have the same square, so 16 points become 8. Fold again and again, and the polynomial shrinks to a constant that the verifier can check directly.</p>
+
+  <h2>Fold it yourself</h2>
+  <p>Below is the polynomial from Lesson 2 on the 16-point domain of Lesson 3. Choose the two folding numbers. Click a cell of the first layer to corrupt the word, so that it is no longer a polynomial.</p>
+
+  <div class="widget" id="fri">
+    <div class="controls">
+      <label>β₁ <input id="b1" type="number" value="3"></label>
+      <label>β₂ <input id="b2" type="number" value="5"></label>
+      <button class="ghost" id="reset">Reset the word</button>
+    </div>
+    <div style="overflow-x:auto"><table class="grid" id="layers"></table></div>
+    <div class="result" id="final"></div>
+  </div>
+
+  <p>An honest word folds down to a final layer where every value is the same: a constant, degree 0. Corrupt even one cell and the final layer is no longer constant, so the verifier's <strong>terminal check</strong> fails, unless the prover lies in the middle layers too, which the query checks below are there to catch.</p>
+
+  <h2>What the verifier actually checks</h2>
+  <p>The verifier reads only a few positions. For a query at <code>x</code> it opens <code>f(x)</code> and <code>f(−x)</code> and computes the folded value itself:</p>
+  <pre>g(x²) = (f(x) + f(−x))/2  +  β · (f(x) − f(−x))/(2x)</pre>
+  <p>The first half recovers <code>f_even(x²)</code>, the second recovers <code>f_odd(x²)</code>. Then it compares the result with the value the prover committed in the next layer, and repeats down to the final layer.</p>
+
+  <div class="widget" id="query">
+    <div class="controls">
+      <label>query position (0 to 7) <input id="qi" type="number" value="2" min="0" max="7"></label>
+    </div>
+    <div class="result" id="q-steps" style="font-size:15px"></div>
+  </div>
+
+  <p>If the prover folds a corrupted word honestly, the query checks pass but the final layer is not constant. If he replaces a middle layer with a clean polynomial to fix the final layer, that layer no longer matches the fold of the layer above, and every query that touches a mismatch is rejected. Each query catches a word that is far from every low-degree polynomial with a good probability, so a few dozen queries are enough.</p>
+  <div class="callout">FRI proves that a word is <strong>close</strong> to a low-degree polynomial. It says nothing about whether that polynomial follows the program's rules, and it never looks at the point <code>ωx</code> of the next row. Both facts matter in Lesson 6.</div>
+
+  <h2>The same ideas in stark-prover</h2>
+  <p>The fold is one line (<code>crates/core/src/experimental.rs</code>). <code>a</code> and <code>b</code> are <code>f(x)</code> and <code>f(−x)</code>, and multiplying by <code>(p+1)/2</code> divides by 2:</p>
+  <pre>fn fold(a: E, b: E, beta_over_x: E) -> E {
+    (a + b + (a - b) * beta_over_x) * F::new(crate::MODULUS.div_ceil(2))
+}</pre>
+  <p>Each round squares the domain, <code>d = d.square()?</code>, until it is no bigger than <code>final_size</code>. The prover then sends the final polynomial's coefficients, and the verifier checks every query against them in the terminal check.</p>
+
+  <h2>Check yourself</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="3">
+      <p>1. Fold <code>f(x) = 1 + 2x + 3x² + 4x³</code> with <code>β = 1</code>. The result is <code>g(y) = ? + ?·y</code>. What is the constant term?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="7">
+      <p>2. And the coefficient of <code>y</code>?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="3">
+      <p>3. A domain of 64 points is folded until 8 points are left. How many folds is that?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>In one paragraph</h2>
+  <p><em>Your summary goes here: what does one fold do to the degree and to the domain, and what does FRI prove and not prove?</em></p>
+
+  <nav class="pager">
+    <a href="04-merkle-fiat-shamir.html">← Merkle trees and Fiat–Shamir</a>
+    <a href="06-air-attack-deep-ali.html">Next: AIR, an attack, and DEEP-ALI →</a>
+  </nav>
+</main>
+
+<script type="module">
+import { mod, add, sub, mul, inverse, pow, evaluate } from "../assets/field.js";
+import { setupExercises, BLUE } from "../assets/lesson.js";
+
+const P = 17, G = 6, F = [6, 6, 4, 2];   // f(x) = 6 + 6x + 4x² + 2x³, the trace polynomial of Lesson 2
+const HALF = inverse(2, P);
+const domain = (size, gen) => Array.from({ length: size }, (_, k) => pow(gen, k, P));
+const D0 = domain(16, G), D1 = domain(8, mul(G, G, P)), D2 = domain(4, pow(G, 4, P));
+const honest = () => D0.map(x => evaluate(F, x, P));
+let word = honest();
+
+// Fold a layer: index k pairs with k + size/2, because g^(k + size/2) = −g^k.
+function foldLayer(values, dom, beta) {
+  const h = values.length / 2;
+  return Array.from({ length: h }, (_, k) => {
+    const a = values[k], b = values[k + h], x = dom[k];
+    const even = mul(add(a, b, P), HALF, P);
+    const odd = mul(sub(a, b, P), mul(HALF, inverse(x, P), P), P);
+    return add(even, mul(beta, odd, P), P);
+  });
+}
+
+function layers() {
+  const b1 = mod(+document.getElementById("b1").value || 0, P);
+  const b2 = mod(+document.getElementById("b2").value || 0, P);
+  const L1 = foldLayer(word, D0, b1), L2 = foldLayer(L1, D1, b2);
+  return { b1, b2, L1, L2 };
+}
+
+function row(table, label, xs, vals, onCell) {
+  const hx = table.insertRow(), hv = table.insertRow();
+  hx.append(Object.assign(document.createElement("th"), { textContent: "x" }));
+  hv.append(Object.assign(document.createElement("th"), { textContent: label }));
+  xs.forEach((x, k) => {
+    hx.append(Object.assign(document.createElement("th"), { textContent: x }));
+    const td = hv.insertCell();
+    td.textContent = vals[k];
+    if (onCell) onCell(td, k);
+  });
+}
+
+function draw() {
+  const { L1, L2 } = layers();
+  const t = document.getElementById("layers");
+  t.replaceChildren();
+  const truth = honest();
+  row(t, "f (16)", D0, word, (td, k) => {
+    td.style.cursor = "pointer";
+    if (word[k] !== truth[k]) td.className = "one";
+    td.onclick = () => { word[k] = mod(word[k] + 1, P); draw(); };
+  });
+  row(t, "fold 1 (8)", D1, L1);
+  row(t, "fold 2 (4)", D2, L2, td => { td.style.cssText = BLUE; });
+  const constant = L2.every(v => v === L2[0]);
+  document.getElementById("final").innerHTML = constant
+    ? `Final layer: every value is <strong style="color:#15803d">${L2[0]}</strong>. A constant, so the terminal check passes.`
+    : `Final layer: <strong style="color:#b91c1c">not constant</strong> (${L2.join(", ")}). The terminal check fails.`;
+  drawQuery();
+}
+
+function drawQuery() {
+  const { b1, b2, L1, L2 } = layers();
+  const i = Math.max(0, Math.min(7, +document.getElementById("qi").value || 0));
+  const x = D0[i], a = word[i], b = word[i + 8];
+  const g1 = foldLayer([a, b], [x], b1)[0];
+  const j = i % 4, y = D1[j];
+  const c = L1[j], d = L1[j + 4];
+  const g2 = foldLayer([c, d], [y], b2)[0];
+  const ok1 = g1 === L1[i], ok2 = g2 === L2[j];
+  const mark = ok => ok ? '<span style="color:#15803d">✓</span>' : '<span style="color:#b91c1c">✗</span>';
+  document.getElementById("q-steps").innerHTML =
+    `Layer 0: open f(${x}) = ${a} and f(−${x}) = f(${D0[i + 8]}) = ${b}.<br>` +
+    `Compute g(${x}²) = g(${D1[i]}) = ${g1}. Committed fold 1 value: ${L1[i]} ${mark(ok1)}<br>` +
+    `Layer 1: open g(${y}) = ${c} and g(−${y}) = g(${D1[j + 4]}) = ${d}.<br>` +
+    `Compute the next fold at ${D2[j]}: ${g2}. Final layer value: ${L2[j]} ${mark(ok2)}`;
+}
+
+["b1", "b2"].forEach(id => document.getElementById(id).addEventListener("input", draw));
+document.getElementById("qi").addEventListener("input", drawQuery);
+document.getElementById("reset").onclick = () => { word = honest(); draw(); };
+draw();
+setupExercises();
+</script>
+</body>
+</html>
