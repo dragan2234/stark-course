@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1. Finite fields · STARK from Scratch</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK from Scratch</a>
+    <span>Lesson 1 of 6</span>
+  </header>
+
+  <div class="eyebrow">Lesson 1</div>
+  <h1>Finite fields</h1>
+  <p class="lede">Arithmetic on a clock, and why the clock's size has to be prime.</p>
+
+  <h2>Why not ordinary numbers?</h2>
+  <p>A STARK turns a computation into polynomials and checks them at random points. With ordinary numbers that breaks quickly. Values grow without limit, and division gives fractions that a computer has to round, which makes an exact check impossible.</p>
+  <p>So a STARK does all of its arithmetic in a <strong>finite field</strong>: the numbers <code>0, 1, …, p−1</code> for a prime <code>p</code>. Every result is reduced <em>modulo p</em>: when you pass <code>p</code>, you wrap around to the start, like the hand of a clock.</p>
+
+  <h2>Arithmetic on a clock</h2>
+  <p>Pick a field size and two numbers. Addition walks forward around the clock, subtraction walks backward, and multiplication is repeated addition.</p>
+
+  <div class="widget" id="clock-widget">
+    <div class="controls">
+      <label>p <select id="c-p"></select></label>
+      <label>a <input id="c-a" type="number" value="5"></label>
+      <select id="c-op">
+        <option value="add">+</option>
+        <option value="sub">−</option>
+        <option value="mul">·</option>
+      </select>
+      <label>b <input id="c-b" type="number" value="4"></label>
+    </div>
+    <div class="clock-wrap">
+      <svg class="clock" id="c-svg" viewBox="0 0 260 260" role="img" aria-label="Clock of the field's elements"></svg>
+      <div>
+        <div class="result" id="c-result"></div>
+        <div class="note" id="c-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <p>Try <code>5 + 4</code> with <code>p = 7</code>. You land on <code>2</code>, because <code>9 = 7 + 2</code>. Subtraction never goes negative either: <code>2 − 5</code> lands on <code>4</code>.</p>
+
+  <h2>Division, and why p must be prime</h2>
+  <p>Dividing by <code>a</code> means multiplying by the number <code>x</code> with <code>a · x = 1</code>. That number is the <strong>inverse</strong> of <code>a</code>, written <code>a⁻¹</code> or <code>1/a</code>. In a field there are no fractions: <code>1/2</code> is just another element of the clock.</p>
+  <p>The table below multiplies every pair of nonzero elements. A highlighted <code>1</code> marks an inverse pair. Click a row to pick <code>a</code>.</p>
+
+  <div class="widget" id="table-widget">
+    <div class="controls">
+      <label>size <select id="t-p"></select></label>
+      <span id="t-status" class="note" style="margin:0"></span>
+    </div>
+    <div style="overflow-x:auto"><table class="grid" id="t-grid"></table></div>
+    <div class="result" id="t-result"></div>
+  </div>
+
+  <p>With a prime size, every row has exactly one <code>1</code>: every nonzero number can be divided by. Now switch the size to <code>8</code>. Row <code>2</code> has no <code>1</code> at all: <code>2 · x</code> is always even, so it can never wrap around to land on <code>1</code>. Without division there is no interpolation and no polynomials, and the whole proof system falls apart. That is why <code>p</code> is always prime.</p>
+
+  <h2>The field in a real prover</h2>
+  <p>The <a href="https://github.com/dragan2234/stark-prover">stark-prover</a> uses the <strong>BabyBear</strong> field, with</p>
+  <pre>p = 2,013,265,921 = 15 · 2²⁷ + 1</pre>
+  <p>That is the same clock with two billion positions. Creating an element is exactly the reduction from the widget above (<code>crates/field/src/field.rs</code>):</p>
+  <pre>pub fn new(value: u32) -> Self {
+    Self(value % MODULUS)
+}</pre>
+  <p>Searching a two-billion-row table for an inverse would be far too slow, so the prover uses a shortcut from Fermat's little theorem: in a field of prime size, <code>a⁻¹ = a^(p−2)</code>.</p>
+  <pre>pub fn inverse(self) -> Option&lt;Self&gt; {
+    if self.0 == 0 {
+        return None;   // zero has no inverse
+    }
+    ...
+    Some(self.pow(MODULUS - 2))
+}</pre>
+  <div class="callout">Why <code>15 · 2²⁷ + 1</code> and not some other prime? Because <code>p − 1</code> is divisible by a large power of two, the field has the special elements STARKs need for fast polynomial arithmetic. That is the topic of the next lesson.</div>
+
+  <h2>Check yourself</h2>
+  <div class="widget" id="exercises">
+    <div class="exercise" data-answer="5">
+      <p>1. In the field with <code>p = 7</code>, what is <code>6 + 6</code>?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="4">
+      <p>2. With <code>p = 7</code>, what is <code>1/2</code>? (Which number times 2 gives 1?)</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="4">
+      <p>3. Check the prover's shortcut by hand: with <code>p = 7</code>, compute <code>2^(p−2) = 2⁵</code> modulo 7. Do you get the same answer as in question 2?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="3">
+      <p>4. With size 8, which of <code>3</code> and <code>4</code> has an inverse? Type the one that does.</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>In one paragraph</h2>
+  <p>A finite field is the set of numbers <code>0</code> to <code>p−1</code>, for a prime <code>p</code>, where you add, subtract, multiply and divide modulo <code>p</code>. STARKs use it because every result is exact and stays the same size, and because every nonzero number has an inverse, which is what makes polynomials work.</p>
+
+  <nav class="pager">
+    <a href="../index.html">← All lessons</a>
+    <span style="color:var(--muted)">Next: Polynomials (soon)</span>
+  </nav>
+</main>
+
+<script type="module">
+import { mod, add, sub, mul, inverse, isPrime } from "../assets/field.js";
+
+// ---------- Clock widget ----------
+const PRIMES = [5, 7, 11, 13, 17];
+const cp = document.getElementById("c-p");
+PRIMES.forEach(p => cp.add(new Option(p, p, false, p === 7)));
+const ca = document.getElementById("c-a"), cb = document.getElementById("c-b");
+const cop = document.getElementById("c-op"), svg = document.getElementById("c-svg");
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function drawClock() {
+  const p = +cp.value;
+  const a = mod(+ca.value || 0, p), b = mod(+cb.value || 0, p);
+  const op = cop.value;
+  const r = op === "add" ? add(a, b, p) : op === "sub" ? sub(a, b, p) : mul(a, b, p);
+  const raw = op === "add" ? (+ca.value || 0) + (+cb.value || 0)
+            : op === "sub" ? (+ca.value || 0) - (+cb.value || 0)
+            : (+ca.value || 0) * (+cb.value || 0);
+
+  svg.replaceChildren();
+  const cx = 130, cy = 130, R = 100;
+  svg.append(el("circle", { cx, cy, r: R, fill: "none", stroke: "#e3dfd6", "stroke-width": 2 }));
+  const pos = k => {
+    const t = (k / p) * 2 * Math.PI - Math.PI / 2;
+    return [cx + R * Math.cos(t), cy + R * Math.sin(t)];
+  };
+  for (let k = 0; k < p; k++) {
+    const [x, y] = pos(k);
+    const isR = k === r, isA = k === a;
+    const fill = isR ? "#c2410c" : isA ? "#1d4ed8" : "#fff";
+    const stroke = isR ? "#c2410c" : isA ? "#1d4ed8" : "#cfc9bd";
+    svg.append(el("circle", { cx: x, cy: y, r: 15, fill, stroke, "stroke-width": 2 }));
+    svg.append(el("text", { x, y: y + 4.5, "text-anchor": "middle", fill: isR || isA ? "#fff" : "#1d1b18" }, k));
+  }
+  svg.append(el("text", { x: cx, y: cy + 5, "text-anchor": "middle", fill: "#6b665e" }, `mod ${p}`));
+
+  const sym = { add: "+", sub: "−", mul: "·" }[op];
+  document.getElementById("c-result").innerHTML =
+    `${a} ${sym} ${b} = <strong style="color:#c2410c">${r}</strong> <span style="color:#6b665e">(mod ${p})</span>`;
+  const wraps = Math.floor(raw / p);
+  document.getElementById("c-note").textContent =
+    raw === r ? "No wrap-around needed."
+    : raw < 0 ? `Ordinary arithmetic gives ${raw}. Adding ${p} until it is in range gives ${r}.`
+    : `Ordinary arithmetic gives ${raw} = ${wraps}·${p} + ${r}, so the hand wraps around ${wraps} time${wraps === 1 ? "" : "s"}.`;
+}
+[cp, ca, cb, cop].forEach(x => x.addEventListener("input", drawClock));
+drawClock();
+
+// ---------- Inverse table ----------
+const tp = document.getElementById("t-p");
+[5, 7, 8, 11].forEach(p => tp.add(new Option(p === 8 ? "8 (not prime)" : p, p, false, p === 7)));
+let picked = 2;
+
+function drawTable() {
+  const p = +tp.value;
+  if (picked >= p) picked = 2;
+  const grid = document.getElementById("t-grid");
+  grid.replaceChildren();
+  const head = grid.insertRow();
+  head.append(Object.assign(document.createElement("th"), { textContent: "·" }));
+  for (let x = 1; x < p; x++) head.append(Object.assign(document.createElement("th"), { textContent: x }));
+  for (let a = 1; a < p; a++) {
+    const row = grid.insertRow();
+    if (a === picked) row.className = "picked";
+    row.style.cursor = "pointer";
+    row.onclick = () => { picked = a; drawTable(); };
+    row.append(Object.assign(document.createElement("th"), { textContent: a }));
+    for (let x = 1; x < p; x++) {
+      const v = mul(a, x, p);
+      const td = row.insertCell();
+      td.textContent = v;
+      if (v === 1) td.className = "one";
+      else if (v === 0) td.className = "zero";
+    }
+  }
+  const inv = inverse(picked, p);
+  document.getElementById("t-status").textContent = isPrime(p)
+    ? `${p} is prime: every row has exactly one 1.`
+    : `${p} is not prime: some rows never reach 1.`;
+  document.getElementById("t-result").innerHTML = inv === null
+    ? `${picked} has <strong style="color:#b91c1c">no inverse</strong> modulo ${p}.`
+    : `1/${picked} = <strong style="color:#c2410c">${inv}</strong> modulo ${p}, because ${picked} · ${inv} = ${picked * inv} = ${mod(picked * inv, p) === 1 ? Math.floor(picked * inv / p) + "·" + p + " + 1" : ""}.`;
+}
+tp.addEventListener("input", drawTable);
+drawTable();
+
+// ---------- Exercises ----------
+document.querySelectorAll(".exercise").forEach(ex => {
+  const input = ex.querySelector("input"), fb = ex.querySelector(".feedback");
+  const check = () => {
+    const ok = input.value.trim() !== "" && +input.value === +ex.dataset.answer;
+    fb.textContent = ok ? "Correct" : "Not yet. Try again";
+    fb.className = "feedback " + (ok ? "ok" : "no");
+  };
+  ex.querySelector("button").onclick = check;
+  input.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+});
+</script>
+</body>
+</html>

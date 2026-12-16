@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STARK from Scratch</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <span>STARK from Scratch</span>
+    <a href="https://github.com/dragan2234/stark-prover">The prover behind this course →</a>
+  </header>
+
+  <div class="eyebrow">An interactive course</div>
+  <h1>STARK from Scratch</h1>
+  <p class="lede">How a computer can prove it ran a program correctly, built up one idea at a time. Every lesson uses small numbers you can check by hand, then points to the same idea in a real Rust prover.</p>
+
+  <p>Most STARK tutorials stop once the honest proof verifies. This one keeps going: the last lesson shows a real attack that broke the prover this course is built on, and the fix that closed it.</p>
+
+  <ol class="lessons">
+    <li>
+      <div class="title"><a href="lessons/01-finite-fields.html">Finite fields</a></div>
+      <div class="desc">Arithmetic on a clock, and why the clock's size has to be prime.</div>
+    </li>
+    <li class="soon">
+      <div class="title">Polynomials <span class="tag">soon</span></div>
+      <div class="desc">Turning a column of numbers into one polynomial, and why two different polynomials rarely agree.</div>
+    </li>
+    <li class="soon">
+      <div class="title">Reed–Solomon codes <span class="tag">soon</span></div>
+      <div class="desc">Blowup, rate, and what "close to a polynomial" means.</div>
+    </li>
+    <li class="soon">
+      <div class="title">Merkle trees and Fiat–Shamir <span class="tag">soon</span></div>
+      <div class="desc">Locking data in, and where the verifier's randomness comes from.</div>
+    </li>
+    <li class="soon">
+      <div class="title">FRI <span class="tag">soon</span></div>
+      <div class="desc">Folding a polynomial in half until it is small enough to check directly.</div>
+    </li>
+    <li class="soon">
+      <div class="title">AIR, an attack, and DEEP-ALI <span class="tag">soon</span></div>
+      <div class="desc">Checking a program's rules, how checking them only inside the domain let a cheater pass half the time, and how one random point outside it fixes that.</div>
+    </li>
+  </ol>
+
+  <footer>Written by Dragan while learning this material. Corrections are welcome on <a href="https://github.com/dragan2234/stark-course">GitHub</a>.</footer>
+</main>
+</body>
+</html>
