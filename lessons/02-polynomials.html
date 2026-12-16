@@ -10,7 +10,7 @@
 <main>
   <header class="top">
     <a href="../index.html">← STARK from Scratch</a>
-    <span class="progress" title="Lesson 2 of 6"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i>&nbsp; Lesson 2 of 6</span>
+    <span class="progress" title="Lesson 2 of 7"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i>&nbsp; Lesson 2 of 7</span>
   </header>
 
   <div class="eyebrow">Lesson 2</div>
@@ -21,6 +21,22 @@
   <p>When a program runs, it leaves a record of every step: the <strong>trace</strong>. For the Fibonacci sequence, one column of the trace is simply</p>
   <pre>1, 1, 2, 3, 5, 8, …</pre>
   <p>A STARK does not check these numbers one by one. It turns the whole column into <strong>one polynomial</strong>, and then checks the polynomial. To see why that helps, we first need to see how the conversion works.</p>
+
+  <h2>First, with ordinary numbers</h2>
+  <p>Before we go back to clocks, look at the idea with ordinary numbers, where a polynomial is a smooth curve you can see. Put the four trace values at <code>x = 0, 1, 2, 3</code>. There is exactly one curve of degree 3 through them. Drag the blue points and the curve follows.</p>
+  <p>Now the cheater: his orange points match the honest ones except one. Drag any orange point and watch what happens to his curve.</p>
+
+  <div class="widget">
+    <div class="legend">
+      <span><i class="k-line" style="background:#1d4ed8"></i>honest curve</span>
+      <span><i class="k-line" style="background:#c2410c"></i>cheater's curve</span>
+      <span><i style="background:#15803d;border-radius:50%"></i>where the two curves meet</span>
+    </div>
+    <svg class="plot" id="curve"></svg>
+    <div class="result" id="curve-result"></div>
+  </div>
+
+  <p>One changed value bends the cheater's curve almost everywhere: between the rows, beyond them, everywhere except a handful of crossing points. Two different curves of degree 3 can cross at most 3 times. That is the whole trick of a STARK in one picture. A tiny lie in the data becomes a big, visible difference in the polynomial, so checking it at a random spot catches the lie.</p>
 
   <h2>Where the rows live: roots of unity</h2>
   <p>Each row needs an <code>x</code> to sit at. A STARK uses the powers of a special element <code>ω</code> (omega) with <code>ωⁿ = 1</code>, called an <strong>n-th root of unity</strong>. In the field with <code>p = 17</code>, the element <code>ω = 4</code> works for <code>n = 4</code>:</p>
@@ -64,6 +80,18 @@
     <div class="result" id="a-result"></div>
   </div>
 
+  <p>On a finite field there is no smooth curve: a polynomial is a cloud of dots, one above each <code>x</code>. But the counting is exactly the same as with the curves above.</p>
+  <div class="widget">
+    <div class="legend">
+      <span><i style="background:#1d4ed8;border-radius:50%"></i>honest T</span>
+      <span><i style="background:#fff;border:2px solid #c2410c;border-radius:50%"></i>cheater's T′</span>
+      <span><i style="background:#15803d;border-radius:50%"></i>both (they agree here)</span>
+      <span><i class="k-dom"></i>trace rows</span>
+    </div>
+    <svg class="plot" id="dots" style="max-width:460px;margin:0 auto"></svg>
+    <div class="plot-caption">x on the horizontal axis, the value mod 17 on the vertical one. Edit the cheater's trace above to move his dots.</div>
+  </div>
+
   <p>The difference <code>T − T′</code> is itself a polynomial of degree at most 3, and a nonzero polynomial of degree <code>d</code> has at most <code>d</code> roots. So two <em>different</em> polynomials of degree 3 agree in at most 3 points. If the verifier picks <code>z</code> at random, the cheater survives only if <code>z</code> lands on one of those few points.</p>
   <div class="callout">This is the <strong>Schwartz–Zippel</strong> idea, and the reason one random point is enough. In the real prover the polynomials have degree around 4,000, and <code>z</code> is drawn from a field with about 2¹²⁴ elements. The chance of landing on an agreement point is about 4,000 / 2¹²⁴, which is less than 2⁻¹¹⁰.</div>
 
@@ -104,6 +132,7 @@
 
 <script type="module">
 import { mul, interpolate, evaluate, formatPoly, mod } from "../assets/field.js";
+import { realPlot, realInterpolate, fieldPlot, COLORS } from "../assets/plot.js";
 
 const P = 17, OMEGA = 4;
 const DOMAIN = [0, 1, 2, 3].map(k => { let x = 1; for (let i = 0; i < k; i++) x = mul(x, OMEGA, P); return x; });
@@ -175,6 +204,58 @@ function drawAgree() {
 ab.querySelectorAll("input").forEach(i => i.addEventListener("input", drawAgree));
 ib.querySelectorAll("input").forEach(i => i.addEventListener("input", drawAgree));
 drawAgree();
+
+// ---------- Real-number curves ----------
+const honestY = [1, 1, 2, 3], cheatY = [1, 1, 2, 4];
+function drawCurve() {
+  const f = realInterpolate(honestY.map((y, x) => [x, y]));
+  const g = realInterpolate(cheatY.map((y, x) => [x, y]));
+  const same = honestY.every((y, i) => y === cheatY[i]);
+  // Crossings: sign changes of f − g on a fine grid, plus exact touch points.
+  const meets = [];
+  if (!same) {
+    let prev = null;
+    for (let i = 0; i <= 3000; i++) {
+      const x = -1 + (6 * i) / 3000, d = f(x) - g(x);
+      if (Math.abs(d) < 1e-9 || (prev !== null && Math.sign(d) !== Math.sign(prev.d))) {
+        const xm = Math.abs(d) < 1e-9 ? x : (prev.x + x) / 2;
+        if (!meets.some(m => Math.abs(m - xm) < 0.02)) meets.push(xm);
+      }
+      prev = { x, d };
+    }
+  }
+  realPlot(document.getElementById("curve"), {
+    xRange: [-1, 5], yRange: [-6, 10], height: 320, xTicks: [-1, 0, 1, 2, 3, 4, 5], yTicks: [-5, 0, 5, 10],
+    curves: [{ fn: f, color: COLORS.blue }, ...(same ? [] : [{ fn: g, color: COLORS.orange, dash: "7 5" }])],
+    points: [
+      ...cheatY.map((y, x) => ({ x, y, color: COLORS.orange, hollow: true, drag: v => { cheatY[x] = v; drawCurve(); } })),
+      ...honestY.map((y, x) => ({ x, y, color: COLORS.blue, drag: v => { honestY[x] = v; drawCurve(); } })),
+      ...meets.map(x => ({ x, y: f(x), color: COLORS.green })),
+    ],
+  });
+  const changed = honestY.filter((y, i) => y !== cheatY[i]).length;
+  document.getElementById("curve-result").innerHTML = same
+    ? "The curves are identical. Drag an orange point away from its blue twin."
+    : `${changed} changed point${changed === 1 ? "" : "s"}: the curves meet only <strong style="color:#15803d">${meets.length}</strong> time${meets.length === 1 ? "" : "s"} between x = −1 and 5, and differ everywhere else.`;
+}
+drawCurve();
+
+// ---------- Finite-field dots ----------
+function drawDots() {
+  const T = interpolate(DOMAIN, values(ib), P), C = interpolate(DOMAIN, values(ab), P);
+  const honest = [], cheat = [], both = [];
+  for (let x = 0; x < P; x++) {
+    const a = evaluate(T, x, P), b = evaluate(C, x, P);
+    if (a === b) both.push([x, a]); else { honest.push([x, a]); cheat.push([x, b]); }
+  }
+  fieldPlot(document.getElementById("dots"), { p: P, columns: DOMAIN, series: [
+    { points: cheat, color: COLORS.orange, hollow: true },
+    { points: honest, color: COLORS.blue },
+    { points: both, color: COLORS.green, r: 7.5 },
+  ] });
+}
+[...ib.querySelectorAll("input"), ...ab.querySelectorAll("input")].forEach(i => i.addEventListener("input", drawDots));
+drawDots();
 
 // ---------- Exercises ----------
 document.querySelectorAll(".exercise").forEach(ex => {

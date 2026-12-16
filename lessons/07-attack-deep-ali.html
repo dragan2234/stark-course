@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>6. AIR, an attack, and DEEP-ALI · STARK from Scratch</title>
+  <title>7. An attack, and DEEP-ALI · STARK from Scratch</title>
   <link rel="stylesheet" href="../assets/style.css">
   <style>
     .cells { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; margin: 10px 0; }
@@ -20,20 +20,16 @@
 <main>
   <header class="top">
     <a href="../index.html">← STARK from Scratch</a>
-    <span class="progress" title="Lesson 6 of 6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>&nbsp; Lesson 6 of 6</span>
+    <span class="progress" title="Lesson 7 of 7"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>&nbsp; Lesson 7 of 7</span>
   </header>
 
-  <div class="eyebrow">Lesson 6</div>
-  <h1>AIR, an attack, and DEEP-ALI</h1>
-  <p class="lede">Checking a program's rules, how checking them only inside the domain let a cheater pass half the time, and how one random point outside it fixes that.</p>
+  <div class="eyebrow">Lesson 7</div>
+  <h1>An attack, and DEEP-ALI</h1>
+  <p class="lede">How checking the rules only inside the domain let a cheater pass half the time, and how one random point outside it fixes that.</p>
 
-  <h2>Rules as polynomials</h2>
-  <p>So far we have checked that a word is close to <em>some</em> polynomial. A proof of computation needs more: the polynomial must follow the program's <strong>rules</strong>. The description of those rules is the <strong>AIR</strong> (Algebraic Intermediate Representation).</p>
-  <p>For Fibonacci the trace has two columns, <code>a</code> and <code>b</code>, and each step maps <code>(a, b)</code> to <code>(b, a + b)</code>. In stark-prover the rules are literally this (<code>crates/core/src/fibonacci.rs</code>):</p>
-  <pre>pub fn transition([a, b]: [F; 2], next: [F; 2]) -> [F; 2] {
-    [next[0] - b, next[1] - a - b]   // both must be 0 on every step
-}</pre>
-  <p>Lesson 2 showed that the next row of <code>x</code> sits at <code>ωx</code>. So the rule "the next <code>a</code> equals this <code>b</code>" becomes a polynomial equation: <code>T_a(ωx) − T_b(x) = 0</code> at every row <code>x</code>. Rules that hold on every row mean the left side is divisible by the polynomial that is zero on the rows, and the quotient, the <strong>composition polynomial</strong> <code>C</code>, has low degree. The prover commits to <code>C</code> as well.</p>
+  <h2>Where we are</h2>
+  <p>Lesson 6 turned the program's rules into a composition polynomial <code>C</code>: if the rules hold on every row, <code>C</code> has low degree, and FRI can check that. For Fibonacci in stark-prover, the trace has two columns, <code>a</code> and <code>b</code>, and the main rule links each row to the next one at <code>ωx</code>: the next <code>a</code> must equal this <code>b</code>, and the next <code>b</code> must equal <code>a + b</code>.</p>
+  <p>But one step is still missing. FRI shows that the committed words are close to low-degree polynomials. Something still has to check that <code>C</code> and <code>T</code> really fit together, that <code>C · Z</code> equals the rules applied to <code>T</code>. Where that check happens turned out to matter a great deal.</p>
 
   <h2>Where the rules were checked</h2>
   <p>In the original modes, the verifier checks the rules at each query point <code>x</code> of the big domain. It opens <code>T(x)</code>, <code>T(ωx)</code> and <code>C(x)</code>, and checks that they fit together. FRI, meanwhile, checks that the committed words are close to low-degree polynomials, using <code>x</code> and <code>−x</code>.</p>
@@ -67,7 +63,7 @@
     <li>The verifier checks the rules <strong>once, at z</strong>.</li>
     <li>FRI then tests the quotients <code>(T(x) − T(z))/(x − z)</code>, <code>(T(x) − T(ωz))/(x − ωz)</code> and <code>(C(x) − C(z))/(x − z)</code>. Each is a low-degree polynomial only if the sent value is the true value at that point.</li>
   </ol>
-  <p>Step 3 uses Lesson 2: a polynomial that breaks the rules breaks them at almost every point, and the cheater cannot know <code>z</code> in advance (Lesson 4). Step 4 uses Lesson 5: lying about <code>T(z)</code> turns a quotient into something that is not a polynomial, which FRI catches. And the old gap is gone, because no query reads <code>ωx</code> any more: <code>T(ωz)</code> is tied to the <em>same</em> polynomial <code>T</code> through its quotient.</p>
+  <p>Step 3 uses Lessons 2 and 6: a polynomial that breaks the rules breaks them at almost every point, and the cheater cannot know <code>z</code> in advance (Lesson 4). Step 4 uses Lesson 5: lying about <code>T(z)</code> turns a quotient into something that is not a polynomial, which FRI catches. And the old gap is gone, because no query reads <code>ωx</code> any more: <code>T(ωz)</code> is tied to the <em>same</em> polynomial <code>T</code> through its quotient.</p>
   <div class="callout">Neither half is enough alone. Checking the rules at <code>z</code> means nothing if the values at <code>z</code> can be invented, and true values at <code>z</code> mean nothing if no one checks the rules there.</div>
 
   <h2>The result</h2>
@@ -102,8 +98,8 @@
   <p><em>Your summary goes here: why did checking the rules only inside the domain fail, and how does DEEP-ALI close the gap?</em></p>
 
   <nav class="pager">
-    <a href="05-fri.html">← FRI</a>
-    <a href="../index.html">All lessons</a>
+    <a href="06-constraints-quotients.html">← Constraints and quotients</a>
+    <a href="../resources.html">Further reading →</a>
   </nav>
 </main>
 

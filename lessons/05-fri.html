@@ -10,7 +10,7 @@
 <main>
   <header class="top">
     <a href="../index.html">← STARK from Scratch</a>
-    <span class="progress" title="Lesson 5 of 6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>&nbsp; Lesson 5 of 6</span>
+    <span class="progress" title="Lesson 5 of 7"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i>&nbsp; Lesson 5 of 7</span>
   </header>
 
   <div class="eyebrow">Lesson 5</div>
@@ -58,7 +58,7 @@
   </div>
 
   <p>If the prover folds a corrupted word honestly, the query checks pass but the final layer is not constant. If he replaces a middle layer with a clean polynomial to fix the final layer, that layer no longer matches the fold of the layer above, and every query that touches a mismatch is rejected. Each query catches a word that is far from every low-degree polynomial with a good probability, so a few dozen queries are enough.</p>
-  <div class="callout">FRI proves that a word is <strong>close</strong> to a low-degree polynomial. It says nothing about whether that polynomial follows the program's rules, and it never looks at the point <code>ωx</code> of the next row. Both facts matter in Lesson 6.</div>
+  <div class="callout">FRI proves that a word is <strong>close</strong> to a low-degree polynomial. It says nothing about whether that polynomial follows the program's rules, and it never looks at the point <code>ωx</code> of the next row. Both facts matter in Lessons 6 and 7.</div>
 
   <h2>The same ideas in stark-prover</h2>
   <p>The fold is one line (<code>crates/core/src/experimental.rs</code>). <code>a</code> and <code>b</code> are <code>f(x)</code> and <code>f(−x)</code>, and multiplying by <code>(p+1)/2</code> divides by 2:</p>
@@ -88,7 +88,7 @@
 
   <nav class="pager">
     <a href="04-merkle-fiat-shamir.html">← Merkle trees and Fiat–Shamir</a>
-    <a href="06-air-attack-deep-ali.html">Next: AIR, an attack, and DEEP-ALI →</a>
+    <a href="06-constraints-quotients.html">Next: Constraints and quotients →</a>
   </nav>
 </main>
 

@@ -10,7 +10,7 @@
 <main>
   <header class="top">
     <a href="../index.html">← STARK from Scratch</a>
-    <span class="progress" title="Lesson 3 of 6"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i>&nbsp; Lesson 3 of 6</span>
+    <span class="progress" title="Lesson 3 of 7"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i>&nbsp; Lesson 3 of 7</span>
   </header>
 
   <div class="eyebrow">Lesson 3</div>
@@ -61,11 +61,17 @@
     </div>
     <div class="legend"><span><i class="k-changed"></i>cells you changed (click any cell in the "word" row)</span><span><span style="color:var(--bad);font:700 13px var(--mono)">7</span> where the nearest polynomial disagrees with the word</span></div>
     <div class="table-wrap"><table class="grid" id="n-table"></table></div>
+    <div class="legend" style="margin-top:14px">
+      <span><i style="background:#15803d;border-radius:50%"></i>nearest polynomial</span>
+      <span><i style="background:#1d4ed8;border-radius:50%"></i>word value on that polynomial</span>
+      <span><i style="background:#fff;border:2px solid #b91c1c;border-radius:50%"></i>word value off it</span>
+    </div>
+    <svg class="plot" id="n-dots" style="max-width:460px;margin:0 auto"></svg>
     <div class="result" id="n-result"></div>
   </div>
 
   <p>As long as you change at most 6 cells, the nearest polynomial is still the honest one, and it is the only polynomial that close. Six is the <strong>unique decoding radius</strong>: up to a share <code>δ = (1 − ρ)/2 = 3/8</code> of the 16 positions, there can be only one polynomial nearby. Change more, and another polynomial can become just as close, or closer.</p>
-  <div class="callout">Every soundness argument for a STARK rests on this picture. Lesson 5 shows how FRI checks that a word is close to a low-degree polynomial with only a few queries. Lesson 6 shows what goes wrong when "close" is mistaken for "equal".</div>
+  <div class="callout">Every soundness argument for a STARK rests on this picture. Lesson 5 shows how FRI checks that a word is close to a low-degree polynomial with only a few queries. Lesson 7 shows what goes wrong when "close" is mistaken for "equal".</div>
 
   <h2>Check yourself</h2>
   <div class="widget">
@@ -99,6 +105,7 @@
 <script type="module">
 import { mod, mul, pow, interpolate, evaluate } from "../assets/field.js";
 import { setupExercises, table } from "../assets/lesson.js";
+import { fieldPlot, COLORS } from "../assets/plot.js";
 
 const P = 17, G = 6, N = 4, B = 4, SIZE = N * B;
 const BIG = Array.from({ length: SIZE }, (_, k) => pow(G, k, P));     // g^0 .. g^15
@@ -168,6 +175,14 @@ function drawNear() {
         if (v !== word[k]) td.className = "wrong";
       } },
   ]);
+  const on = [], off = [], curve = [];
+  for (let x = 0; x < P; x++) curve.push([x, evaluate(poly, x, P)]);
+  BIG.forEach((x, i) => (evaluate(poly, x, P) === word[i] ? on : off).push([x, word[i]]));
+  fieldPlot(document.getElementById("n-dots"), { p: P, columns: ROWS, series: [
+    { points: curve, color: COLORS.green, r: 9 },
+    { points: on, color: COLORS.blue, r: 5 },
+    { points: off, color: COLORS.red, hollow: true, r: 6 },
+  ] });
   const isHonest = BIG.every((x, i) => evaluate(poly, x, P) === honest[i]);
   const dist = SIZE - agree;
   document.getElementById("n-result").innerHTML =

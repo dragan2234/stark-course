@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Further reading · STARK from Scratch</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="index.html">← STARK from Scratch</a>
+    <span>Further reading</span>
+  </header>
+
+  <div class="eyebrow">Where to go next</div>
+  <h1>Further reading</h1>
+  <p class="lede">The sources this course learned from, roughly in the order they are worth reading.</p>
+
+  <ol class="lessons">
+    <li>
+      <div class="title"><a href="https://vitalik.eth.limo/general/2017/11/09/starks_part_1.html">Vitalik Buterin, STARKs Part I: Proofs with Polynomials</a></div>
+      <div class="desc">The best first read. Why encoding data as a polynomial makes small lies easy to catch, and how a rule check becomes divisibility by a polynomial that vanishes on the domain. Lessons 2 and 6 follow its central idea.</div>
+    </li>
+    <li>
+      <div class="title"><a href="https://vitalik.eth.limo/general/2017/11/22/starks_part_2.html">Vitalik Buterin, STARKs Part II: Thank Goodness It's FRI-day</a></div>
+      <div class="desc">How to prove that committed values are close to a low-degree polynomial without reading them all. The background for Lesson 5.</div>
+    </li>
+    <li>
+      <div class="title"><a href="https://vitalik.eth.limo/general/2018/07/21/starks_part_3.html">Vitalik Buterin, STARKs Part 3: Into the Weeds</a></div>
+      <div class="desc">A working implementation, with the practical details the first two parts skip.</div>
+    </li>
+    <li>
+      <div class="title"><a href="https://aszepieniec.github.io/stark-anatomy/">Alan Szepieniec, Anatomy of a STARK</a></div>
+      <div class="desc">A complete tutorial with a Python implementation: the basic tools, FRI, the polynomial IOP that turns a computation into a proof, and how to make the prover fast. The natural next step after this course.</div>
+    </li>
+    <li>
+      <div class="title"><a href="https://github.com/starkware-industries/stark101">StarkWare, STARK 101</a></div>
+      <div class="desc">A hands-on workshop that builds a small STARK prover in Python notebooks, step by step.</div>
+    </li>
+    <li>
+      <div class="title"><a href="https://floatingpragma.ai/starklab/">Bernhard Mueller, STARK Lab</a></div>
+      <div class="desc">Another interactive tutorial: write a small program, generate its trace, and follow it through to a proof.</div>
+    </li>
+    <li>
+      <div class="title"><a href="https://eprint.iacr.org/2019/336">Ben-Sasson, Goldberg, Kopparty, Saraf, DEEP-FRI</a></div>
+      <div class="desc">The paper behind sampling outside the domain, the idea Lesson 7 uses to close the attack.</div>
+    </li>
+    <li>
+      <div class="title"><a href="https://github.com/dragan2234/stark-prover">stark-prover</a></div>
+      <div class="desc">The Rust prover this course points into, with the experiments behind Lesson 7: the attack (061) and the DEEP-ALI prototype (062).</div>
+    </li>
+  </ol>
+
+  <nav class="pager">
+    <a href="lessons/07-attack-deep-ali.html">← An attack, and DEEP-ALI</a>
+    <a href="index.html">All lessons</a>
+  </nav>
+</main>
+</body>
+</html>

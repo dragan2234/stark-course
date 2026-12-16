@@ -171,3 +171,12 @@ footer { margin-top: 64px; color: var(--muted); font: 14px/1.5 var(--sans); }
 .progress { display: flex; gap: 6px; align-items: center; }
 .progress i { width: 22px; height: 4px; border-radius: 2px; background: var(--line); display: inline-block; }
 .progress i.on { background: var(--accent); }
+
+/* ---------- Plots ---------- */
+svg.plot { width: 100%; height: auto; display: block; touch-action: none; }
+svg.plot .tick { font: 11px var(--mono); fill: var(--muted); }
+svg.plot .lbl { font: 600 12px var(--sans); }
+.plot-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 680px) { .plot-pair { grid-template-columns: 1fr; } }
+.plot-caption { font: 13px var(--sans); color: var(--muted); text-align: center; margin-top: 4px; }
+.legend .k-line { width: 18px; height: 3px; border-radius: 2px; border: 0; }

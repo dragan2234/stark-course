@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6. Constraints and quotients · STARK from Scratch</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="../index.html">← STARK from Scratch</a>
+    <span class="progress" title="Lesson 6 of 7"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>&nbsp; Lesson 6 of 7</span>
+  </header>
+
+  <div class="eyebrow">Lesson 6</div>
+  <h1>Constraints and quotients</h1>
+  <p class="lede">How "the program followed its rules on every row" becomes "this division leaves no remainder".</p>
+
+  <h2>From rules to roots</h2>
+  <p>FRI can check that a committed word is close to a low-degree polynomial. But a proof of computation needs more than <em>some</em> polynomial: it needs the trace polynomial to obey the program's rules on every row. The list of those rules is the <strong>AIR</strong> (Algebraic Intermediate Representation).</p>
+  <p>Write each rule so that it equals zero when it holds. For Fibonacci, "each value is the sum of the two before it" becomes</p>
+  <pre>R(x) = T(ω²x) − T(ωx) − T(x)</pre>
+  <p>which must be <code>0</code> at every row <code>x</code> where the rule applies. In polynomial language: <strong>those rows must be roots of R</strong>.</p>
+
+  <h2>Roots mean divisibility</h2>
+  <p>A number <code>a</code> is a root of a polynomial exactly when <code>(x − a)</code> divides it. So "R is zero on all the rows" is the same as "R is divisible by"</p>
+  <pre>Z(x) = (x − row₁)(x − row₂)…(x − rowₖ)</pre>
+  <p>the <strong>vanishing polynomial</strong> (or zerofier) of those rows. If the rules hold, the <strong>quotient</strong> <code>Q(x) = R(x) / Z(x)</code> is an ordinary polynomial of low degree. If a rule breaks at even one row, the division leaves a remainder, and <code>Q</code> is not a polynomial at all.</p>
+
+  <h3>Seen with ordinary numbers</h3>
+  <p>Here the rows are <code>x = 1, 2, 3, 4</code>. The slider breaks the rule at row 3 by the amount you choose.</p>
+
+  <div class="widget">
+    <div class="controls">
+      <label>error at row 3 <input id="err" type="range" min="-2" max="2" step="0.25" value="0" style="width:180px;vertical-align:middle"></label>
+      <span class="mono" id="err-v">0</span>
+    </div>
+    <div class="plot-pair">
+      <div>
+        <svg class="plot" id="r-plot"></svg>
+        <div class="plot-caption">R(x): the rule, which should be 0 at every row</div>
+      </div>
+      <div>
+        <svg class="plot" id="q-plot"></svg>
+        <div class="plot-caption">Q(x) = R(x) / Z(x)</div>
+      </div>
+    </div>
+    <div class="result" id="q-result"></div>
+  </div>
+
+  <p>With no error, <code>R</code> touches zero at every row, and the quotient is a smooth, gentle curve: a polynomial of low degree. Break the rule at row 3 and <code>R</code> misses that root. Dividing by <code>Z</code>, which <em>is</em> zero there, makes the quotient shoot off to infinity. No polynomial does that.</p>
+  <div class="callout">This is the bridge between the program and FRI. The prover commits to the quotient. If any rule was broken anywhere, the committed word cannot be close to a low-degree polynomial, and FRI rejects it. The verifier never has to look at the rows one by one.</div>
+
+  <h2>The same thing on a clock</h2>
+  <p>Back to the field with <code>p = 17</code>, the domain <code>1, 4, 16, 13</code> and <code>ω = 4</code> from Lesson 2. The Fibonacci rule links three consecutive rows, so it applies at the first two rows, <code>x = 1</code> and <code>x = 4</code>, and</p>
+  <pre>Z(x) = (x − 1)(x − 4) = x² + 12x + 4   (mod 17)</pre>
+  <p>Edit the trace. The widget builds <code>R</code> from the trace polynomial, evaluates it at the rows, and divides it by <code>Z</code>.</p>
+
+  <div class="widget" id="div">
+    <div class="controls">
+      <label>trace</label>
+      <input data-i="0" type="number" value="1"><input data-i="1" type="number" value="1">
+      <input data-i="2" type="number" value="2"><input data-i="3" type="number" value="3">
+    </div>
+    <div class="legend"><span><i class="k-dom"></i>rows where the rule must hold</span><span><i class="k-changed"></i>the rule is broken here</span></div>
+    <div class="table-wrap"><table class="grid" id="d-table"></table></div>
+    <div class="result" id="d-result"></div>
+  </div>
+
+  <p>With the honest trace <code>1, 1, 2, 3</code>, the remainder is <code>0</code> and the quotient is a polynomial of degree 1. Change the last value and the rule breaks at <code>x = 4</code>. Change the third, and it breaks at both rows, because that value takes part in both. Either way a remainder appears.</p>
+  <p>On the full domain of all four rows, the vanishing polynomial has a beautiful shortcut. The rows are the 4th roots of unity, the numbers with <code>x⁴ = 1</code>, so</p>
+  <pre>(x − 1)(x − 4)(x − 16)(x − 13) = x⁴ − 1   (mod 17)</pre>
+  <p>A verifier can evaluate <code>Z</code> at any point with one power and one subtraction, however long the trace is.</p>
+
+  <h2>Boundary rules, and many rules at once</h2>
+  <p>Some rules apply at one row only: the first value must be <code>1</code>, the last must be the claimed result. These are <strong>boundary constraints</strong>, handled the same way: <code>T(x) − 1</code> must be divisible by <code>(x − first row)</code>.</p>
+  <p>A real program has many rules. Rather than run FRI once per rule, the prover combines all the quotients into one, using random weights drawn from the transcript (Lesson 4). That single polynomial is the <strong>composition polynomial</strong> <code>C</code>. If even one rule is broken, the combination is almost certainly not a polynomial either, because the cheater cannot predict the weights.</p>
+
+  <h2>The same ideas in stark-prover</h2>
+  <p>The Fibonacci AIR uses two columns, <code>(a, b) → (b, a + b)</code>, instead of one, so its rules link only two consecutive rows (<code>crates/core/src/fibonacci.rs</code>):</p>
+  <pre>pub fn constraints(public: &PublicInputs, row: [F; 2], next: [F; 2]) -> [F; 6] {
+    let [u, v] = transition(row, next);   // next[0] − b, next[1] − a − b
+    [
+        u,
+        v,
+        row[0] - public.initial[0],       // boundary: first row
+        row[1] - public.initial[1],
+        row[0] - public.final_state[0],   // boundary: last row
+        row[1] - public.final_state[1],
+    ]
+}</pre>
+  <p>Six rules, each of which must be zero on its rows. The prover divides each by its vanishing polynomial and combines the results into the composition polynomial it commits to.</p>
+  <p>One question remains: <em>where</em> does the verifier check that <code>C · Z</code> really equals the rules? The answer turned out to matter a lot, and it is the subject of the last lesson.</p>
+
+  <h2>Check yourself</h2>
+  <div class="widget">
+    <div class="exercise" data-answer="0">
+      <p>1. With <code>Z(x) = x⁴ − 1</code> modulo 17, what is <code>Z(4)</code>? (<code>4⁴ = 256</code>.)</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="15">
+      <p>2. And <code>Z(2)</code>?</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+    <div class="exercise" data-answer="1">
+      <p>3. The trace is <code>1, 1, 2, 4</code> at rows <code>x = 1, 4, 16, 13</code>. What is the Fibonacci rule <code>T(ω²x) − T(ωx) − T(x)</code> at <code>x = 4</code>? (The rows after 4 are 16 and 13.)</p>
+      <input type="number"> <button class="ghost">Check</button><span class="feedback"></span>
+    </div>
+  </div>
+
+  <h2>In one paragraph</h2>
+  <p><em>Your summary goes here: how does "the rules hold on every row" become a statement that FRI can check?</em></p>
+
+  <nav class="pager">
+    <a href="05-fri.html">← FRI</a>
+    <a href="07-attack-deep-ali.html">Next: An attack, and DEEP-ALI →</a>
+  </nav>
+</main>
+
+<script type="module">
+import { mod, mul, pow, sub, interpolate, evaluate, polyDivMod, formatPoly } from "../assets/field.js";
+import { setupExercises, table } from "../assets/lesson.js";
+import { realPlot, COLORS } from "../assets/plot.js";
+
+// ---------- Real-number picture ----------
+const rows = [1, 2, 3, 4];
+const Z = x => rows.reduce((acc, r) => acc * (x - r), 1);
+const q = x => 0.6 * x - 1.5;                                   // the honest quotient
+const L3 = x => rows.reduce((acc, r) => (r === 3 ? acc : acc * (x - r) / (3 - r)), 1);  // 1 at row 3, 0 at the others
+const slider = document.getElementById("err");
+function drawReal() {
+  const e = +slider.value;
+  document.getElementById("err-v").textContent = e;
+  const R = x => Z(x) * q(x) + e * L3(x);
+  const Q = x => R(x) / Z(x);
+  const base = { xRange: [0.5, 4.5], xTicks: [1, 2, 3, 4], width: 320, height: 260 };
+  realPlot(document.getElementById("r-plot"), { ...base, yRange: [-2.5, 2.5], yTicks: [-2, -1, 0, 1, 2],
+    curves: [{ fn: R, color: e === 0 ? COLORS.blue : COLORS.orange }],
+    points: rows.map(r => ({ x: r, y: R(r), color: Math.abs(R(r)) < 1e-9 ? COLORS.green : COLORS.red })) });
+  realPlot(document.getElementById("q-plot"), { ...base, yRange: [-4, 4], yTicks: [-4, -2, 0, 2, 4],
+    curves: [{ fn: Q, color: e === 0 ? COLORS.blue : COLORS.orange }],
+    vlines: e === 0 ? [] : [{ x: 3, color: COLORS.red, label: "pole" }] });
+  document.getElementById("q-result").innerHTML = e === 0
+    ? `R is zero at all four rows, so Q = R / Z is the polynomial <strong>0.6x − 1.5</strong>.`
+    : `R(3) = ${e}, not 0. Q = R / Z has a <strong style="color:#b91c1c">pole at x = 3</strong>: it is not a polynomial, and FRI would reject it.`;
+}
+slider.addEventListener("input", drawReal);
+drawReal();
+
+// ---------- Finite-field division ----------
+const P = 17, OMEGA = 4, DOMAIN = [1, 4, 16, 13];
+const ZF = [4, 12, 1];   // (x − 1)(x − 4) = x² − 5x + 4 = x² + 12x + 4 mod 17
+const box = document.getElementById("div");
+function drawDiv() {
+  const ys = [...box.querySelectorAll("input")].map(i => mod(+i.value || 0, P));
+  const T = interpolate(DOMAIN, ys, P);
+  // T(ω^j x) has coefficients c_k · ω^(jk). R = T(ω²x) − T(ωx) − T(x).
+  const R = T.map((c, k) => mul(c, sub(sub(pow(OMEGA, 2 * k, P), pow(OMEGA, k, P), P), 1, P), P));
+  const { q, r } = polyDivMod(R, ZF, P);
+  const ruleRows = [1, 4];
+  table(document.getElementById("d-table"), { label: "x", columns: DOMAIN }, [
+    { label: "trace T(x)", cell: (td, k) => { td.textContent = ys[k]; } },
+    { label: "rule R(x)", cell: (td, k) => {
+        const v = evaluate(R, DOMAIN[k], P);
+        td.textContent = ruleRows.includes(DOMAIN[k]) ? v : "—";
+        if (ruleRows.includes(DOMAIN[k]) && v !== 0) td.className = "changed";
+      } },
+  ], k => ruleRows.includes(DOMAIN[k]));
+  const divisible = r.every(c => c === 0);
+  document.getElementById("d-result").innerHTML =
+    `${formatPoly(R, "R")}<br>R(x) = Z(x) · Q(x) + remainder, with ${formatPoly(q, "Q")}, ` +
+    (divisible ? `remainder <strong style="color:#15803d">0</strong>. Divisible: the rule holds on both rows.`
+               : `remainder <strong style="color:#b91c1c">${formatPoly(r, "r").replace("r(x) = ", "")}</strong>. Not divisible: a rule is broken.`);
+}
+box.querySelectorAll("input").forEach(i => i.addEventListener("input", drawDiv));
+drawDiv();
+
+setupExercises();
+</script>
+</body>
+</html>

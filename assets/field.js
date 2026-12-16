@@ -50,6 +50,21 @@ export function interpolate(xs, ys, p) {
   return result;
 }
 
+const trim = f => { const g = [...f]; while (g.length > 1 && g[g.length - 1] === 0) g.pop(); return g; };
+
+// Long division f = q·d + r over the field. Returns { q, r }.
+export function polyDivMod(f, d, p) {
+  f = trim(f); d = trim(d);
+  const r = [...f], q = new Array(Math.max(1, f.length - d.length + 1)).fill(0);
+  const lead = inverse(d[d.length - 1], p);
+  for (let k = f.length - d.length; k >= 0; k--) {
+    const c = mul(r[k + d.length - 1], lead, p);
+    q[k] = c;
+    d.forEach((dc, j) => { r[k + j] = sub(r[k + j], mul(c, dc, p), p); });
+  }
+  return { q: trim(q), r: trim(r.slice(0, Math.max(1, d.length - 1))) };
+}
+
 export function formatPoly(coeffs, name = "T") {
   const sup = n => String(n).split("").map(d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).join("");
   const terms = coeffs
